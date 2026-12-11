@@ -84,16 +84,12 @@
   .links .arrow { display: inline-block; margin-left: 3px; font-size: 10px; transition: transform .25s; }
   .links a:hover .arrow { transform: translate(1px, -1px); }
   /* a dashed underline marks something the rocket can fetch; it pulses while it's on the way */
-  .links .reveal::before, .links .busy::before {
+  .links .busy::before {
     background: repeating-linear-gradient(90deg, #c4c4c8 0 3px, transparent 3px 6px);
     opacity: .45;
   }
   .links .busy::before { animation: waiting 1.4s ease-in-out infinite; }
   @keyframes waiting { 50% { opacity: .1; } }
-  .links .arrived { animation: arrived .8s cubic-bezier(.2,.7,.2,1) both; }
-  .links .arrived::after { animation: flash 1.5s ease-out; }
-  @keyframes arrived { from { opacity: 0; transform: scale(1.4); filter: blur(4px); } }
-  @keyframes flash { 0% { transform: scaleX(0); } 35%, 60% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
 
   .email {
     display: inline-block;
@@ -160,6 +156,37 @@
   @keyframes frame-a { 50% { visibility: hidden; } }
   @keyframes frame-b { 0% { visibility: hidden; } 50% { visibility: visible; } }
   @keyframes frame-bob { 50% { transform: translateY(1px); } }
+  /* turned to face you, and saluting */
+  #astro .front, #astro .salute { display: none; }
+  #astro.facing svg { transform: none; }
+  #astro.facing .top, #astro.facing .stand, #astro.facing .stride { display: none; }
+  #astro.facing .front { display: inline; }
+  #astro.facing.saluting .front .arms { display: none; }
+  #astro.facing.saluting .salute { display: inline; }
+
+  /* what he says when an order comes in, typed out over his head */
+  #bubble {
+    position: fixed; left: 0; top: 0; z-index: 5;
+    pointer-events: none; white-space: nowrap;
+    padding: 7px 11px 8px;
+    border: 1px solid rgba(255,255,255,.14); border-radius: 8px;
+    background: rgba(14,15,19,.88);
+    color: #d6d6da; font-size: 12px; letter-spacing: .02em;
+    opacity: 0; transition: opacity .3s;
+  }
+  #bubble.show { opacity: 1; }
+  #bubble::after {                     /* the tail, pointing down at him */
+    content: ""; position: absolute; top: 100%; left: var(--tail, 50%);
+    width: 7px; height: 7px; margin: -3.5px 0 0 -4.5px;
+    background: rgb(14,15,19); border: solid rgba(255,255,255,.14); border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+  }
+  #bubble i {                          /* the typing caret */
+    display: inline-block; width: 1px; height: 11px; margin: 0 0 -1px 2px;
+    background: currentColor; animation: caret .8s steps(1) infinite;
+  }
+  #bubble.typed i { display: none; }
+  @keyframes caret { 50% { opacity: 0; } }
 
   /* ---------- launch tower with catch arms ---------- */
   #tower, #arms {
@@ -216,6 +243,21 @@
   }
   .tag.show { opacity: .92; }
   .tag svg { display: block; shape-rendering: crispEdges; }
+  /* until you first open one: a curved arrow and "click here to view!" riding along above it */
+  .hint {
+    position: fixed; left: 0; top: 0; z-index: 5;
+    pointer-events: none; white-space: nowrap;
+    color: #c4c4c8; opacity: 0; transition: opacity .5s;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.8));
+  }
+  .hint.show { opacity: 1; }
+  .hint > div { display: flex; flex-direction: column; align-items: flex-start; animation: bob 1.6s ease-in-out infinite; }
+  .hint span { padding-left: 30px; font-size: 12px; letter-spacing: .04em; }
+  .hint svg { display: block; margin-top: 1px; overflow: visible; }
+  .hint.flip > div { align-items: flex-end; }
+  .hint.flip span { padding: 0 30px 0 0; }
+  .hint.flip svg { transform: scaleX(-1); }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
 
   #viewer { position: fixed; inset: 0; z-index: 10; }
   #viewer[hidden] { display: none; }
@@ -256,23 +298,38 @@
   #viewer.zoomed .close, #viewer.zoomed .bar a { background: rgba(14,15,19,.78); }
   #viewer.zoomed .close:hover { background: rgba(40,41,46,.9); }
 
+  /* the order notice: a small box under the email, centered */
   #toast {
-    position: fixed; left: 50%; top: 20px; z-index: 6;
-    width: max-content; max-width: calc(100vw - 32px);
-    padding: 9px 15px;
-    border: 1px solid rgba(255,255,255,.09); border-radius: 7px;
-    background: rgba(14,15,19,.82);
+    position: absolute; left: 50%; top: 100%; margin-top: 26px;
+    width: max-content; max-width: calc(100vw - 40px);
+    padding: 14px 22px 15px;
+    border: 1px solid rgba(255,255,255,.12); border-radius: 9px;
+    background: rgba(14,15,19,.8);
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    color: #c4c4c8; font-size: 12.5px; letter-spacing: .02em; text-align: center;
-    opacity: 0; transform: translate(-50%, -10px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    color: #d6d6da; font-size: 13px; letter-spacing: .02em; line-height: 1.5; text-align: center;
+    opacity: 0; transform: translate(-50%, 8px) scale(.97);
     transition: opacity .35s, transform .45s cubic-bezier(.2,.7,.2,1);
     pointer-events: none;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
-  #toast::before {
-    content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 9px 1px 0;
-    border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); vertical-align: middle;
+  #toast .k {
+    display: block; margin-bottom: 5px;
+    color: var(--muted); font-size: 10.5px; letter-spacing: .17em; text-transform: uppercase;
   }
+  #toast .k::before {
+    content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 8px 2px 0;
+    border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); vertical-align: middle;
+    animation: waiting 1.4s ease-in-out infinite;
+  }
+  #toast .m { display: block; }
+  #toast .c {                          /* the countdown to the rocket coming back into view */
+    display: block; margin-top: 9px;
+    color: #fff; font-size: 19px; font-weight: 300; letter-spacing: .08em;
+    font-variant-numeric: tabular-nums;
+  }
+  #toast .c small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; letter-spacing: .17em; text-transform: uppercase; }
+  #toast .c.wait { font-size: 12px; letter-spacing: .04em; color: #c4c4c8; }
 
   @media (max-width: 480px) {
     .links { gap: 12px 26px; }
@@ -294,9 +351,10 @@
   <nav class="links">
     <a href="https://www.linkedin.com/in/nicomorando" target="_blank" rel="noopener">LinkedIn<span class="arrow">↗</span></a>
     <a href="resume/">Resume</a>
-    <button class="reveal" type="button">Reveal projects</button>
+    <a href="projects/">Projects</a>
   </nav>
   <a class="email" href="mailto:nico_morando@berkeley.edu">nico_morando@berkeley.edu</a>
+  <div id="toast" role="status" aria-live="polite"><span class="k">On its way</span><span class="m"></span><span class="c"></span></div>
 </main>
 
 <!-- rocket drawn after the Space Enterprise at Berkeley logo -->
@@ -332,10 +390,13 @@
 </svg>
 
 <div id="astro" aria-hidden="true"></div>
+<div id="bubble" aria-hidden="true"></div>
 <div class="paper" id="paper-resume" role="button" tabindex="0" aria-label="Resume. Drag it around, or click to open it." hidden><div class="pg"></div></div>
 <div class="paper" id="paper-projects" role="button" tabindex="0" aria-label="Projects. Drag it around, or click to open it." hidden><div class="pg"></div></div>
 <div class="tag" id="tag-resume" aria-hidden="true"></div>
 <div class="tag" id="tag-projects" aria-hidden="true"></div>
+<div class="hint" id="hint-resume" aria-hidden="true"></div>
+<div class="hint" id="hint-projects" aria-hidden="true"></div>
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Resume" hidden>
   <div class="veil"></div>
   <iframe title="Resume" data-doc="resume" hidden></iframe>
@@ -345,7 +406,6 @@
     <button class="close" type="button" aria-label="Close the resume"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
   </div>
 </div>
-<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (() => {
@@ -471,6 +531,7 @@
   // so it swirls like real turbulence), colored along a blackbody ramp as it cools, and turns into
   // textured smoke that billows across the pad, is lit orange from below, and lingers as a trail.
   const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = list => list[Math.floor(Math.random() * list.length)];
   function mulberry(seed) {
     return () => {
       seed |= 0; seed = seed + 0x6D2B79F5 | 0;
@@ -988,6 +1049,7 @@
 
     rocket.classList.add('firing');
     const start = clock();
+    if (load) liftedOff(load, start);
     const IGNITE = 1.8;   // seconds on the pad: sputter, build to full thrust, rumble
     // once clear of the tower it pitches over a few degrees, usually away from the tower
     const lean = (Math.random() < 0.7 ? -1 : 1) * rand(0.035, 0.07);
@@ -1030,7 +1092,7 @@
       nozzle = null;
       main.style.transform = '';
       rocket.classList.remove('firing');
-      later(() => reenter(landed, rush), rush() ? rand(250, 500) : rand(1200, 2400));
+      later(() => { reappeared(load); reenter(landed, rush); }, rush() ? rand(250, 500) : rand(1200, 2400));
     })(start);
   }
 
@@ -1404,13 +1466,46 @@
     stand:  ['..WW.WW.', '..SS.SS.'],
     stride: ['.WW..WW.', 'SS....SS'],
   };
+  // facing you (one column wider each side, for the arms)
+  const FRONT = {
+    body: [
+      '...WWWW...',
+      '..WWWWWW..',
+      '..WVVVVW..',
+      '..WVYVVW..',
+      '..WWWWWW..',
+      '...SSSS...',
+      '..WWWWWW..',
+      '..WWWWWW..',
+      '...WWWW...',
+      '..WW..WW..',
+      '..SS..SS..',
+    ],
+    arms: [                          // down at his sides
+      '..........', '..........', '..........', '..........', '..........', '..........',
+      '..........', '.W......W.', '.S......S.',
+    ],
+    salute: [                        // his right hand up at the brow of the helmet
+      '..........',
+      '..........',
+      '.SS.......',
+      'W.........',
+      'W.........',
+      'W.........',
+      '.W........',
+      '........W.',
+      '........S.',
+    ],
+  };
   const COLORS = { W: '#ececec', S: '#a9a9b2', G: '#8e8e96', V: '#1a2030', Y: '#f4b84f' };
-  const rects = (rows, y0) => rows.flatMap((row, y) => [...row].map((c, x) =>
-    COLORS[c] ? `<rect x="${x}" y="${y + y0}" width="1" height="1" fill="${COLORS[c]}"/>` : '')).join('');
+  const rects = (rows, y0, x0 = 0) => rows.flatMap((row, y) => [...row].map((c, x) =>
+    COLORS[c] ? `<rect x="${x + x0}" y="${y + y0}" width="1" height="1" fill="${COLORS[c]}"/>` : '')).join('');
   el.innerHTML = `<svg viewBox="0 0 8 11">
     <g class="top">${rects(PIXELS.top, 0)}</g>
     <g class="stand">${rects(PIXELS.stand, 9)}</g>
-    <g class="stride">${rects(PIXELS.stride, 9)}</g></svg>`;
+    <g class="stride">${rects(PIXELS.stride, 9)}</g>
+    <g class="front">${rects(FRONT.body, 0, -1)}<g class="arms">${rects(FRONT.arms, 0, -1)}</g></g>
+    <g class="salute">${rects(FRONT.salute, 0, -1)}</g></svg>`;
 
   const GROUND = 41;              // feet sit this far above the bottom edge (same as the pad)
   const WALK = 16;                // px/s
@@ -1431,6 +1526,9 @@
     el.classList.toggle('walking', a.state === 'walk' || a.state === 'seek');
     el.classList.toggle('held', a.state === 'drag');
     el.classList.toggle('left', a.dir < 0);
+    const s = a.state === 'salute' ? clock() - a.t0 : -1;
+    el.classList.toggle('facing', s > 120);
+    el.classList.toggle('saluting', s > 380 && clock() < a.until - 300);
   }
 
   function render() {
@@ -1562,6 +1660,10 @@
         if (p >= 1) { a.hop = null; h.done(); }
         break;
       }
+      case 'salute':                // an order just came in: turn to you, salute, then go
+        a.y = G;
+        if (now > a.until) { a.state = 'pause'; a.until = now + rand(800, 2000); }
+        break;
       case 'carry':                 // just out of the rocket with the cargo
         a.y = G;
         if (now > a.until) release();
@@ -1587,6 +1689,8 @@
     if (a.state !== 'drag') a.x = Math.max(12, Math.min(W - 12, a.x));
     setClass();
     render();
+    updateBubble(now);
+    updateOrderBox(now);
     updateCargo(dt);
   }
 
@@ -1619,6 +1723,43 @@
   el.addEventListener('pointercancel', drop);
 
 
+  // ----- he answers an order: salutes, and says so in a bubble typed out over his head -----
+  const bubbleEl = document.getElementById('bubble');
+  const LINES = {
+    resume:   ['Copy that! Fetching the resume from orbit.', 'Roger! One resume, coming down from orbit.'],
+    projects: ['Copy that! Retrieving projects from orbit.', 'Roger! Projects, fresh from low Earth orbit.'],
+  };
+  const TYPE_MS = 38;
+  let say = null;                   // { text, t0, end }
+  function acknowledge(kind) {
+    const name = DOCS[kind].name.toLowerCase();
+    const text = flying || boarding ? `Rocket's out! The ${name} goes on the next flight.` : pick(LINES[kind]);
+    if (FREE.includes(a.state) && a.y >= ground() - 1) {
+      a.state = 'salute'; a.t0 = clock(); a.until = a.t0 + 500 + text.length * TYPE_MS + 700;
+    } else if (a.state === 'salute') a.until = clock() + 500 + text.length * TYPE_MS + 700;
+    if (a.state === 'aboard') return;               // inside the rocket: the box under the email says it
+    bubbleEl.textContent = text;                    // size it for the whole line first, so it doesn't wobble
+    bubbleEl.style.width = '';
+    bubbleEl.style.width = bubbleEl.offsetWidth + 'px';
+    say = { text, t0: clock() + 450, end: clock() + 450 + text.length * TYPE_MS + 2600 };
+  }
+  function updateBubble(now) {
+    if (!say) return;
+    if (now > say.end || a.state === 'aboard') { say = null; bubbleEl.classList.remove('show'); return; }
+    const n = clamp(Math.floor((now - say.t0) / TYPE_MS), 0, say.text.length);
+    if (n !== say.n) {
+      say.n = n;
+      bubbleEl.textContent = say.text.slice(0, n);
+      bubbleEl.append(document.createElement('i'));
+      bubbleEl.classList.toggle('typed', n === say.text.length);
+    }
+    const w = bubbleEl.offsetWidth, h = bubbleEl.offsetHeight;
+    const x = clamp(a.x - w / 2, 8, innerWidth - w - 8), y = a.y - 22 * a.scale - 12 - h;
+    bubbleEl.style.setProperty('--tail', clamp(a.x - x, 12, w - 12) + 'px');
+    bubbleEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    bubbleEl.classList.toggle('show', now > say.t0 - 150);
+  }
+
   // ---------- deliveries ----------
   // Asking for the resume or the projects puts in an order. The astronaut jetpacks into the
   // rocket and it makes a quick round trip (if it's already up, the order goes on the next
@@ -1629,13 +1770,61 @@
   const order = {};                 // kind -> 'queued' | 'aboard' | 'out' | 'done'
   let held = null;                  // what the astronaut is carrying out of the rocket
 
-  const toastEl = document.getElementById('toast');
-  let toastTimer = 0;
-  function toast(msg) {
-    toastEl.textContent = msg;
+  // The order notice under the email stays up, counting down, until the rocket carrying that
+  // order comes back into view.
+  const toastEl = document.getElementById('toast'), countEl = toastEl.querySelector('.c');
+  let watching = null;              // { kind, eta (clock ms, once its flight is up), shown }
+  function toast(kind, msg) {
+    toastEl.querySelector('.m').textContent = msg;
     toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);
+    if (!watching || watching.kind !== kind) watching = { kind, eta: null, shown: Infinity, text: '' };
+  }
+  // seconds from liftoff until it's off the top of the screen (the same climb as launch())
+  let climb = { H: 0, t: 0 };
+  function ascentTime() {
+    if (climb.H === innerHeight) return climb.t;
+    let f = 0, v = 0, h = 0;
+    const dt = 1 / 240, smooth = k => (k = clamp(k / 0.3, 0, 1), k * k * (3 - 2 * k));
+    while (innerHeight - 28 - h > -40 && f < 30) { v += Math.min(130 + 460 * f, 1200) * smooth(f) * dt; h += v * dt; f += dt; }
+    climb = { H: innerHeight, t: 1.8 + f };          // 1.8 s of ignition on the pad first
+    return climb.t;
+  }
+  const RETURN_GAP = 0.375;          // engine-off to reappearing, with an order aboard
+  function liftedOff(load, start) {
+    if (watching && watching.kind === load) watching.eta = start + (ascentTime() + RETURN_GAP) * 1000;
+  }
+  function reappeared(load) {
+    if (watching && watching.kind === load) { watching = null; toastEl.classList.remove('show'); }
+  }
+  // before liftoff, a guess: what's left of the salute and the jetpack ride, then the flight
+  function etaGuess(now) {
+    if (flying) return null;                         // the rocket's out: it goes on the next flight
+    let wait;
+    const h = hatch(), hop = clamp(0.5 + Math.hypot(h.x - a.x, h.y + 11 - a.y) / 520, 0.6, 1.5);
+    if (a.state === 'salute') wait = (a.until - now) / 1000 + hop + 0.93;
+    else if (a.state === 'hop' && a.hop.jet) wait = a.hop.dur - a.hop.t + 0.93;
+    else if (a.state === 'warp') wait = a.warp.dur - a.warp.t + 0.65;
+    else if (a.state === 'aboard') wait = 0.65;
+    else if (FREE.includes(a.state)) wait = hop + 0.93;
+    else return null;                                // busy with a delivery: soon after that
+    return now + (wait + ascentTime() + RETURN_GAP) * 1000;
+  }
+  function updateOrderBox(now) {
+    if (!watching) return;
+    const eta = order[watching.kind] === 'aboard' && watching.eta ? watching.eta : etaGuess(now);
+    let text;
+    if (eta == null) text = '<span>after this flight</span>';
+    else {
+      // only ever counts down; holds at 1 if the rocket is a moment late
+      watching.shown = Math.max(1, Math.min(watching.shown, Math.ceil((eta - now) / 1000)));
+      const n = watching.shown;
+      text = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}<small>until reentry</small>`;
+    }
+    if (text !== watching.text) {
+      watching.text = text;
+      countEl.innerHTML = text;
+      countEl.classList.toggle('wait', eta == null);
+    }
   }
 
   function request(kind) {
@@ -1721,6 +1910,9 @@
     d.tag = document.getElementById('tag-' + kind);
     d.tag.innerHTML = pixelText(d.name.toUpperCase());
     d.tagW = parseFloat(d.tag.firstChild.getAttribute('width'));
+    d.hint = document.getElementById('hint-' + kind);
+    d.hint.innerHTML = '<div><span>click here to view!</span><svg width="38" height="34" viewBox="0 0 38 34"><path d="M33 2C34.5 16 25 24 12.5 28.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M7.5 31.5 14.6 31 11 25.3Z" fill="currentColor" stroke="currentColor" stroke-width=".8" stroke-linejoin="round"/></svg></div>';
+    d.seen = false;
     d.frame = viewer.querySelector(`iframe[data-doc="${kind}"]`);
     // x, y: middle of its bottom edge. rot: spin in the page plane; rx, ry: 3D lean
     d.p = { state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, w: 0, rx: 0, ry: 0 };
@@ -1740,7 +1932,35 @@
   }
 
   function updateCargo(dt) {
+    collide(DOCS.resume, DOCS.projects);
     for (const kind in DOCS) updatePaper(DOCS[kind], dt);
+  }
+  // the two papers bump into each other instead of overlapping (side to side, like boxes)
+  const SOLID = ['free', 'drag'];
+  function collide(da, db) {
+    const a = da.p, b = db.p;
+    if (!SOLID.includes(a.state) || !SOLID.includes(b.state)) return;
+    const gap = Math.max(PW, (da.tagW + db.tagW) / 2) + 8, dx = b.x - a.x;   // their name tags clear too
+    if (Math.abs(dx) >= gap || Math.abs(b.y - a.y) >= PH) return;
+    const am = a.state === 'drag' ? 0 : 1, bm = b.state === 'drag' ? 0 : 1;   // a held one doesn't give way
+    if (!am && !bm) return;
+    let dir = Math.sign(dx) || (a.x < innerWidth / 2 ? 1 : -1);
+    // against a wall there's only one way to go
+    const lo = PW / 2, hi = innerWidth - PW / 2;
+    if (bm && !am && (dir > 0 ? a.x + gap > hi : a.x - gap < lo)) dir = -dir;
+    if (am && !bm && (dir > 0 ? b.x - gap < lo : b.x + gap > hi)) dir = -dir;
+    const push = gap - dx * dir, tot = am + bm;
+    a.x = clamp(a.x - dir * push * am / tot, lo, hi);
+    b.x = clamp(b.x + dir * push * bm / tot, lo, hi);
+    const closing = (a.vx - b.vx) * dir;
+    if (closing > 0) {                               // they knock: trade speed, lose some, start to spin
+      const j = closing * 1.3;                     // bounce back at 30%
+      if (am && bm) { a.vx -= dir * j / 2; b.vx += dir * j / 2; }
+      else if (bm) b.vx = a.vx * 0.9;
+      else a.vx = b.vx * 0.9;
+      if (am) a.w -= dir * closing * 0.004;
+      if (bm) b.w += dir * closing * 0.004;
+    }
   }
 
   const mouse = { x: -1e4, y: -1e4 };
@@ -1748,7 +1968,9 @@
 
   function updatePaper(d, dt) {
     const p = d.p;
-    if (p.state === 'hidden' || p.state === 'open') { d.tag.classList.remove('show'); d.tag.style.opacity = ''; return; }
+    if (p.state === 'hidden' || p.state === 'open') {
+      d.tag.classList.remove('show'); d.tag.style.opacity = ''; d.hint.classList.remove('show'); return;
+    }
     const G = ground(), W = innerWidth;
     let s = 1;
     if (p.state === 'held') {                        // over the astronaut's head
@@ -1798,10 +2020,32 @@
     d.tag.style.transform = `translate(${Math.round(p.x - d.tagW / 2)}px, ${Math.round(cy - reach - 6 - 5 * TAG_PX)}px)`;
     d.tag.style.opacity = s < 1 ? (0.92 * s).toFixed(2) : '';
     d.tag.classList.add('show');
+    placeHint(d, cy - reach - 6 - 5 * TAG_PX);
     d.pg.style.setProperty('--ry', p.ry.toFixed(1) + 'deg');
     d.pg.style.setProperty('--rx', p.rx.toFixed(1) + 'deg');
     d.pg.style.setProperty('--gx', (50 + p.ry * 1.5).toFixed(0) + '%');
     d.pg.style.setProperty('--gy', (40 - p.rx * 1.5).toFixed(0) + '%');
+  }
+
+  // the arrow's tip sits just above the name tag; the words go off to whichever side has room
+  function placeHint(d, tagTop) {
+    const h = d.hint, p = d.p;
+    d.hintBox = null;
+    if (d.seen || (p.state !== 'free' && p.state !== 'drag')) return h.classList.remove('show');
+    const w = h.offsetWidth, ht = h.offsetHeight, y = tagTop - 3 - ht + 2.5;
+    // the side with room on screen first; and not on top of the other paper's hint
+    const sides = p.x + w > innerWidth - 8 ? [true, false] : [false, true];
+    const taken = Object.values(DOCS).map(o => o !== d && o.hintBox).filter(Boolean);
+    const hits = x => taken.some(r => x < r.x + r.w + 6 && r.x < x + w + 6 && y < r.y + r.h && r.y < y + ht);
+    for (const flip of sides) {
+      const x = flip ? p.x - 2 - w + 7.5 : p.x + 2 - 7.5;
+      if (x < 4 || x + w > innerWidth - 4 || hits(x)) continue;
+      h.classList.toggle('flip', flip);
+      h.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      d.hintBox = { x, y, w, h: ht };
+      return h.classList.add('show');
+    }
+    h.classList.remove('show');                      // no room for it: the other one's arrow will do
   }
 
   // drag it and throw it; a click without moving opens it
@@ -1876,6 +2120,8 @@
     loadFrame(d);
     if (!d.ready) { d.want = true; return; }
     d.want = false;
+    d.seen = true;                                   // opened once: no more arrow
+    d.hint.classList.remove('show');
     active = d;
     viewer.setAttribute('aria-label', d.name);
     pdfLink.hidden = d.kind !== 'resume';
@@ -1930,24 +2176,8 @@
 
   // ----- the menu -----
   const resumeLink = document.querySelector('.links a[href="resume/"]');
-  const revealBtn = document.querySelector('.links .reveal');
+  const projectsLink = document.querySelector('.links a[href="projects/"]');
   const plainClick = e => !(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);   // not "open in new tab"
-
-  // move the header's pieces smoothly when the menu changes
-  function slideLayout(change) {
-    const els = [...main.querySelectorAll('h1, .sub, .links > *, .email')];
-    const before = els.map(e => e.getBoundingClientRect());
-    change();
-    if (reduce) return;
-    els.forEach((e, i) => {
-      if (!e.isConnected) return;
-      const r = e.getBoundingClientRect(), dx = before[i].left - r.left, dy = before[i].top - r.top;
-      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-        e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
-                  { duration: 600, easing: 'cubic-bezier(.2,.7,.2,1)' });
-      }
-    });
-  }
 
   function ask(kind, button) {
     const d = DOCS[kind];
@@ -1959,23 +2189,14 @@
       d.el.hidden = false;
       return openViewer(d);
     }
-    toast(`${d.name} will be delivered shortly to a desktop near you!`);
-    if (request(kind)) { button.classList.add('busy'); loadFrame(d); }
+    toast(kind, `${d.name} will be delivered shortly to a desktop near you!`);
+    if (request(kind)) { button.classList.add('busy'); loadFrame(d); acknowledge(kind); }
   }
   function delivered(kind) {
-    if (kind === 'resume') return resumeLink.classList.remove('busy');
-    // revealed: the button becomes the Projects link
-    const link = document.createElement('a');
-    link.href = 'projects/';
-    link.textContent = 'Projects';
-    link.className = 'arrived';
-    link.addEventListener('click', e => { if (plainClick(e)) { e.preventDefault(); openViewer(DOCS.projects); } });
-    const focused = document.activeElement === revealBtn;
-    slideLayout(() => revealBtn.replaceWith(link));
-    if (focused) link.focus({ preventScroll: true });
+    (kind === 'resume' ? resumeLink : projectsLink).classList.remove('busy');
   }
   resumeLink.addEventListener('click', e => { if (plainClick(e)) { e.preventDefault(); ask('resume', resumeLink); } });
-  revealBtn.addEventListener('click', () => ask('projects', revealBtn));
+  projectsLink.addEventListener('click', e => { if (plainClick(e)) { e.preventDefault(); ask('projects', projectsLink); } });
 
   render();
 })();
