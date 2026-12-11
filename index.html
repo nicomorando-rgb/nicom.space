@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nico Morando</title>
+<meta name="description" content="Nico Morando — nuclear engineering at UC Berkeley. Neutron transport research, rocket propulsion, lab robotics.">
+<meta property="og:title" content="Nico Morando">
+<meta property="og:description" content="Nuclear engineering at UC Berkeley. Neutron transport research, rocket propulsion, lab robotics.">
+<meta property="og:url" content="https://nicom.space/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='5' fill='%232f6bff'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='5.5' fill='none' stroke='%232f6bff' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
+<style>
+  :root {
+    --bg: #f5f4ef;
+    --ink: #16171a;
+    --muted: #5d6068;
+    --rule: #d9d7cf;
+    --accent: #2f6bff;
+    --accent-soft: rgba(47,107,255,0.10);
+    --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1114;
+      --ink: #e9e8e3;
+      --muted: #9a9ca3;
+      --rule: #262931;
+      --accent: #6f9bff;
+      --accent-soft: rgba(111,155,255,0.12);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  a:hover { color: var(--accent); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+  header.top {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 22px 0; font-family: var(--mono); font-size: 13px; color: var(--muted);
+    border-bottom: 1px solid var(--rule);
+  }
+  header.top nav a { margin-left: 20px; text-decoration: none; }
+  header.top .mark { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); }
+  @media (max-width: 520px) {
+    header.top nav a { margin-left: 12px; }
+    header.top nav a.hide-sm { display: none; }
+  }
+
+  .hero { padding: 72px 0 56px; border-bottom: 1px solid var(--rule); position: relative; }
+  .hero h1 {
+    font-size: clamp(40px, 7vw, 64px); line-height: 1.05; font-weight: 600;
+    letter-spacing: -0.02em; margin: 0 0 20px;
+  }
+  .hero p.lede { font-size: 20px; max-width: 34em; margin: 0 0 28px; color: var(--ink); }
+  .hero .meta {
+    font-family: var(--mono); font-size: 13px; color: var(--muted);
+    display: flex; flex-wrap: wrap; gap: 8px 24px;
+  }
+  .hero .meta span::before { content: "■ "; color: var(--accent); font-size: 9px; vertical-align: 2px; }
+  .hero svg.orbit {
+    position: absolute; right: 0; top: 64px; width: 180px; height: 180px; opacity: 0.9;
+  }
+  @media (max-width: 720px) { .hero svg.orbit { display: none; } }
+
+  section { padding: 48px 0 16px; border-bottom: 1px solid var(--rule); }
+  section:last-of-type { border-bottom: none; }
+  h2 {
+    font-family: var(--mono); font-weight: 400; font-size: 13px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 28px;
+  }
+  .entry {
+    display: grid; grid-template-columns: 170px 1fr; gap: 8px 32px; margin-bottom: 36px;
+  }
+  .entry .when { font-family: var(--mono); font-size: 13px; color: var(--muted); padding-top: 4px; }
+  .entry h3 { font-size: 18px; font-weight: 600; margin: 0; line-height: 1.4; }
+  .entry .org { color: var(--muted); font-weight: 400; }
+  .entry p { margin: 6px 0 0; }
+  .tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tags span {
+    font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 3px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  @media (max-width: 640px) {
+    .entry { grid-template-columns: 1fr; gap: 2px; }
+  }
+
+  .contact p { margin: 0 0 12px; }
+  .contact .big { font-size: 22px; font-weight: 500; }
+
+  footer {
+    padding: 28px 0 48px; font-family: var(--mono); font-size: 12px; color: var(--muted);
+    border-top: 1px solid var(--rule); display: flex; justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <span class="mark">nicom.space</span>
+    <nav>
+      <a href="#now" class="hide-sm">Now</a>
+      <a href="#before" class="hide-sm">Before</a>
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <svg class="orbit" viewBox="0 0 180 180" aria-hidden="true">
+      <circle cx="90" cy="90" r="9" fill="var(--accent)"/>
+      <ellipse cx="90" cy="90" rx="80" ry="30" fill="none" stroke="var(--accent)" stroke-width="1.2" opacity="0.55"/>
+      <ellipse cx="90" cy="90" rx="80" ry="30" fill="none" stroke="var(--accent)" stroke-width="1.2" opacity="0.35" transform="rotate(60 90 90)"/>
+      <ellipse cx="90" cy="90" rx="80" ry="30" fill="none" stroke="var(--accent)" stroke-width="1.2" opacity="0.35" transform="rotate(-60 90 90)"/>
+      <circle r="3.5" fill="var(--ink)">
+        <animateMotion dur="9s" repeatCount="indefinite" path="M10,90 a80,30 0 1,0 160,0 a80,30 0 1,0 -160,0"/>
+      </circle>
+    </svg>
+    <h1>Nico Morando</h1>
+    <p class="lede">Nuclear engineering student at UC Berkeley. I work on neutron transport simulations, rocket engine igniters, and lab robots. Most interested in space nuclear and fusion.</p>
+    <div class="meta">
+      <span>B.S. Nuclear Engineering, UC Berkeley, 2029</span>
+      <span>Bay Area, CA</span>
+    </div>
+  </div>
+
+  <section id="now">
+    <h2>Now</h2>
+
+    <div class="entry">
+      <div class="when">Sep 2026 – now</div>
+      <div>
+        <h3>Undergraduate Researcher <span class="org">· Siefman Group, Berkeley Nuclear Engineering</span></h3>
+        <p>Designing a lead (n,2n) cross-section measurement with a D-Be neutron source at the 88-Inch Cyclotron, as a first step toward better beryllium data for fusion breeding blankets. Sensitivity and uncertainty studies in OpenMC. First-author paper in progress.</p>
+        <div class="tags"><span>OpenMC</span><span>Monte Carlo transport</span><span>fusion</span></div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="when">Sep 2026 – now</div>
+      <div>
+        <h3>Propulsion Engineer <span class="org">· Space Enterprise at Berkeley</span></h3>
+        <p>Main person on the igniter for SEB's nitrous/IPA liquid engine. Sized the solid-propellant grain and throat in openMotor and machined the steel cartridge holders. It lit on the team's first hotfire in about a year and a half. On the pad operations crew. Manufacturing subteam lead starting 2027.</p>
+        <div class="tags"><span>openMotor</span><span>machining</span><span>hotfire ops</span></div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="when">Sep 2026 – now</div>
+      <div>
+        <h3>Transportation Coordinator <span class="org">· 2027 ANS Student Conference</span></h3>
+        <p>Getting 1,200+ attendees to and around the American Nuclear Society Student Conference at Berkeley (April 2027), including tours of LBNL and LLNL.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="before">
+    <h2>Before</h2>
+
+    <div class="entry">
+      <div class="when">Jul – Aug 2026</div>
+      <div>
+        <h3>Robotics Deployment Engineer <span class="org">· Medra, San Francisco</span></h3>
+        <p>Primary deployment engineer automating a CRISPR protocol for a biopharma client, taking it from failing water runs to full runs with zero human intervention in a BSL-2 lab. Led two externs building automatic calibration systems.</p>
+        <div class="tags"><span>robotics</span><span>lab automation</span></div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="when">Jun – Aug 2025</div>
+      <div>
+        <h3>Engineering &amp; Operations Intern <span class="org">· Medra, San Francisco</span></h3>
+        <p>Robotics prototyping, including a ball-bearing pipette sleeve. 75+ endpoint calibrations, equipment repair, and on-site wet-lab work at a client. Ran a $13,000 used lab equipment sale.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects">
+    <h2>Projects</h2>
+
+    <div class="entry">
+      <div class="when">Rocketry</div>
+      <div>
+        <h3>Level 1 high-power certification</h3>
+        <p>Certified L1 on a rocket I built from scratch. Two scratch-built rockets so far.</p>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="when">Rocketry</div>
+      <div>
+        <h3>Thrust vector control rocket</h3>
+        <p>Gimbaled motor mount in CadQuery, custom PCB, and Arduino flight firmware. Hardware is built; the control loop tuning is still on the bench.</p>
+        <div class="tags"><span>CadQuery</span><span>PCB</span><span>Arduino</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="contact">
+    <h2>Contact</h2>
+    <p class="big"><a href="mailto:nico_morando@berkeley.edu">nico_morando@berkeley.edu</a></p>
+    <p>Looking for nuclear engineering internships for Summer 2027.</p>
+  </section>
+
+</div>
+<div class="wrap">
+  <footer>
+    <span>© 2026 Nico Morando</span>
+    <span>nicom.space</span>
+  </footer>
+</div>
+</body>
+</html>
