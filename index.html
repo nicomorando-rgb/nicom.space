@@ -239,15 +239,22 @@
   }
   #viewer .bar > * { pointer-events: auto; }
   #viewer.open .veil, #viewer.open .bar { opacity: 1; }
-  #viewer .bar a { color: #777; font-size: 13px; text-decoration: none; transition: color .15s; }
+  #viewer .bar a {
+    color: #777; font-size: 13px; text-decoration: none;
+    padding: 6px 10px; margin-left: -10px; border-radius: 7px;
+    transition: color .15s, background .3s;
+  }
   #viewer .bar a:hover { color: #fff; }
   #viewer .close {
-    width: 36px; height: 36px; display: grid; place-items: center; margin-left: auto;
+    width: 36px; height: 36px; display: grid; place-items: center; padding: 0; margin-left: auto;
     border: 0; border-radius: 50%; background: none; color: #9a9a9a; cursor: pointer; outline: none;
-    transition: color .15s, background .15s;
+    transition: color .15s, background .3s;
   }
   #viewer .close:hover, #viewer .close:focus-visible { color: #fff; background: rgba(255,255,255,.08); }
   #viewer .close svg { width: 14px; height: 14px; display: block; }
+  /* zoomed in (with the button on the page itself), the page scrolls under these: give them a dark backing */
+  #viewer.zoomed .close, #viewer.zoomed .bar a { background: rgba(14,15,19,.78); }
+  #viewer.zoomed .close:hover { background: rgba(40,41,46,.9); }
 
   #toast {
     position: fixed; left: 50%; top: 20px; z-index: 6;
@@ -274,6 +281,8 @@
   @media (prefers-reduced-motion: reduce) {
     #rocket.idle svg, #rocket.idle .spark { animation: none; }
   }
+  /* off the page (another tab or window): everything holds still */
+  .paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
 </style>
 </head>
 <body>
@@ -344,10 +353,39 @@
   const ctx = canvas.getContext('2d');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ----- off the page (another tab, another window), everything stops, to spare the GPU and
+  // battery. The clock stops with it, so a flight picks up exactly where it left off. -----
+  let paused = false, pausedAt = 0, lost = 0;
+  const clock = () => (paused ? pausedAt : performance.now()) - lost;
+  const waiting = [], timers = [];
+  // the next animation frame, on the stopped clock; held back while paused
+  const frame = fn => requestAnimationFrame(ts => paused ? waiting.push(fn) : fn(ts - lost));
+  // a timeout on the stopped clock (run from the sky's frame loop)
+  const later = (fn, ms) => timers.push({ at: clock() + ms, fn });
+  function runTimers(now) {
+    for (const k of timers.filter(k => now >= k.at)) { timers.splice(timers.indexOf(k), 1); k.fn(); }
+  }
+  function checkPaused() {
+    const off = document.hidden || !document.hasFocus();    // focus inside the document viewer still counts
+    if (off === paused) return;
+    document.documentElement.classList.toggle('paused', off);
+    if (off) { paused = true; pausedAt = performance.now(); return; }
+    lost += performance.now() - pausedAt;
+    paused = false;
+    waiting.splice(0).forEach(frame);
+  }
+  const recheck = () => setTimeout(checkPaused, 0);         // let focus settle (it may be moving into the viewer)
+  document.addEventListener('visibilitychange', checkPaused);
+  addEventListener('blur', recheck);
+  addEventListener('focus', checkPaused);
+  addEventListener('pageshow', checkPaused);
+  checkPaused();
+
   let W = 0, H = 0, dpr = 1, stars = [], meteor = null;
   const SR = 0.5;                                  // smoke layer resolution (CSS px -> layer px)
   const smokeLayer = document.createElement('canvas'), sctx = smokeLayer.getContext('2d');
-  let nextMeteor = performance.now() + 6000 + Math.random() * 8000;
+  let nextMeteor = clock() + 6000 + Math.random() * 8000;
 
   function build() {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -381,8 +419,8 @@
     ctx.fill();
   }
 
-  let last = performance.now();
-  function draw(now) {
+  let last = clock();
+  function draw(now, still) {
     const dt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now);
     const t = now / 1000;
     ctx.clearRect(0, 0, W, H);
@@ -417,14 +455,16 @@
     stepPlume(dt, t);
     drawPlume(t);
 
+    runTimers(now);
     updateTower(dt);
     updateAstro(dt, now);
-    requestAnimationFrame(draw);
+    if (!still) frame(draw);
   }
 
-  addEventListener('resize', build);
+  // resizing clears the sky: while paused, paint it once more as it stands
+  addEventListener('resize', () => { build(); if (paused) requestAnimationFrame(() => paused && draw(clock(), true)); });
   build();
-  requestAnimationFrame(draw);
+  requestAnimationFrame(() => draw(clock()));     // the first frame always, even if the page opens out of focus
 
   // ---------- exhaust plume ----------
   // A small particle fluid sim. Hot gas is carried by a curl-noise velocity field (divergence-free,
@@ -947,7 +987,7 @@
     }
 
     rocket.classList.add('firing');
-    const start = performance.now();
+    const start = clock();
     const IGNITE = 1.8;   // seconds on the pad: sputter, build to full thrust, rumble
     // once clear of the tower it pitches over a few degrees, usually away from the tower
     const lean = (Math.random() < 0.7 ? -1 : 1) * rand(0.035, 0.07);
@@ -984,13 +1024,13 @@
       if (t < 0.5 && Math.random() < 0.6) sparkBurst(nozzle.x, nozzle.y + 2, 3);
       if (!chuffed && t > 0.32) { chuffed = true; chuff(nozzle.x, nozzle.y); ign = { age: 0, life: 0.4 }; }
 
-      if (innerHeight - 28 - h > -40) return requestAnimationFrame(fly);   // still on screen
+      if (innerHeight - 28 - h > -40) return frame(fly);   // still on screen
 
       // gone: engine off, then fly it back
       nozzle = null;
       main.style.transform = '';
       rocket.classList.remove('firing');
-      setTimeout(() => reenter(landed, rush), rush() ? rand(250, 500) : rand(1200, 2400));
+      later(() => reenter(landed, rush), rush() ? rand(250, 500) : rand(1200, 2400));
     })(start);
   }
 
@@ -1248,7 +1288,7 @@
 
     rocket.classList.remove('legs-out');
     tower.angT = 80; tower.cyT = ARM_TOP; tower.vmax = 30;
-    let t = 0, th = 0, phase = 'fly', thrNow = 0, after = 0, prev = performance.now(), s = null;
+    let t = 0, th = 0, phase = 'fly', thrNow = 0, after = 0, prev = clock(), s = null;
     let rcsT = rand(0.3, 0.8), jetT = 0, jetSide = 0, lowerFrom = 0, lowerT = 0, lowerDur = 3;
 
     const home = () => {
@@ -1290,7 +1330,7 @@
           if (u >= 1) {
             phase = 'release'; after = 0; h = 0;
             tower.angT = 80;
-            setTimeout(() => { tower.vmax = 36; tower.cyT = ARM_TOP; }, 700);
+            later(() => { tower.vmax = 36; tower.cyT = ARM_TOP; }, 700);
           }
         }
         if (h < 24) rocket.classList.add('legs-out');
@@ -1341,7 +1381,7 @@
       }
 
       if (t > tCatch + 20) return home();             // safety net: never leave it stuck in the sky
-      requestAnimationFrame(now => { try { fly(now); } catch (err) { console.error(err); home(); } });
+      frame(now => { try { fly(now); } catch (err) { console.error(err); home(); } });
     }
   }
 
@@ -1375,7 +1415,7 @@
   const GROUND = 41;              // feet sit this far above the bottom edge (same as the pad)
   const WALK = 16;                // px/s
   const ground = () => innerHeight - GROUND;
-  const nextBoardTime = () => performance.now() + rand(15000, 40000);
+  const nextBoardTime = () => clock() + rand(60000, 120000);   // he takes it up himself every minute or two
 
   const a = {
     x: innerWidth * (Math.random() < 0.5 ? rand(0.12, 0.35) : rand(0.65, 0.88)),
@@ -1427,8 +1467,8 @@
       puff(h.x, h.y);
       warp(true, () => {
         a.state = 'aboard';
-        setTimeout(() => rocket.classList.remove('hatch-open'), 250);
-        setTimeout(() => launch(true), 650);
+        later(() => rocket.classList.remove('hatch-open'), 250);
+        later(() => launch(true), 650);
       });
     });
     a.hop.jet = !!jet;
@@ -1445,9 +1485,9 @@
     warp(false, () => {
       hopTo(h.x + side * rand(30, 50), ground(), 0.6, 18, () => {
         rocket.classList.remove('hatch-open');
-        if (held) { a.state = 'carry'; a.until = performance.now() + 500; return; }
+        if (held) { a.state = 'carry'; a.until = clock() + 500; return; }
         a.state = reduce ? 'stand' : 'walk';
-        a.until = performance.now() + rand(2000, 5000);
+        a.until = clock() + rand(2000, 5000);
         a.boardAt = reduce ? Infinity : nextBoardTime();
       });
     });
@@ -1611,7 +1651,7 @@
   }
   function arrived(load) {
     // back on the pad with nothing aboard, but an order came in during the flight: go again
-    if (!load && queue.length) { boarding = true; setTimeout(() => launch(true), 900); return; }
+    if (!load && queue.length) { boarding = true; later(() => launch(true), 900); return; }
     if (load) order[load] = 'out';
     astroExit(load);
   }
@@ -1696,7 +1736,7 @@
     Object.assign(d.p, { state: 'free', vx: a.dir * rand(100, 220), vy: -rand(280, 360), w: a.dir * rand(5, 8) });
     order[d.kind] = 'done';
     delivered(d.kind);
-    hopTo(a.x, ground(), 0.3, 7, () => { a.state = 'watch'; a.until = performance.now() + 1200; });
+    hopTo(a.x, ground(), 0.3, 7, () => { a.state = 'watch'; a.until = clock() + 1200; });
   }
 
   function updateCargo(dt) {
@@ -1813,18 +1853,24 @@
     d.frame.addEventListener('load', () => {
       d.ready = true;
       const doc = d.frame.contentDocument;
-      doc.addEventListener('click', e => { if (!e.target.closest('#sheet')) closeViewer(); });
+      doc.addEventListener('click', e => { if (!e.target.closest('#sheet, .zoom-btn')) closeViewer(); });
+      d.frame.contentWindow.addEventListener('doczoom', e => showZoom(e.detail));   // its own zoom button
       doc.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+      d.frame.contentWindow.addEventListener('focus', checkPaused);   // back on the page, inside the viewer
+      d.frame.contentWindow.addEventListener('blur', recheck);
       if (d.want) openViewer(d);
     }, { once: true });
     d.frame.src = d.src;
   }
   // the sheet's place in its frame, ignoring its tilt
   function sheetBox(d) {
-    const doc = d.frame.contentDocument, sh = doc.getElementById('sheet');
-    const sy = doc.scrollingElement ? doc.scrollingElement.scrollTop : 0;
-    return { x: sh.offsetLeft + sh.offsetWidth / 2, y: sh.offsetTop - sy + sh.offsetHeight / 2, w: sh.offsetWidth };
+    const doc = d.frame.contentDocument, sh = doc.getElementById('sheet'), se = doc.scrollingElement;
+    const stage = doc.querySelector('.stage');
+    const sx = (se ? se.scrollLeft : 0) + (stage ? stage.scrollLeft : 0), sy = se ? se.scrollTop : 0;
+    return { x: sh.offsetLeft - sx + sh.offsetWidth / 2, y: sh.offsetTop - sy + sh.offsetHeight / 2, w: sh.offsetWidth };
   }
+  // zoomed in (by the button on the page), the page grows to a readable size and you scroll down it
+  const showZoom = on => viewer.classList.toggle('zoomed', on);
   function openViewer(d) {
     if (active) return;
     loadFrame(d);
@@ -1851,24 +1897,36 @@
     if (!active || closing) return;
     closing = true;
     const d = active, b = sheetBox(d), k = PW / b.w;
+    // it shrinks to a spot on screen (zoomed in and scrolled, the page's middle may be off it)
+    const c = { x: clamp(b.x, PW / 2 + 6, innerWidth - PW / 2 - 6), y: clamp(b.y, PH, ground() - PH / 2) };
     viewer.classList.remove('open');
     const done = () => {
+      if (d.frame.contentWindow.docZoom) d.frame.contentWindow.docZoom(false, true);   // next time it opens as before
+      showZoom(false);
       viewer.hidden = true;
       active = null; closing = false;
       for (const e of [main, rocket, ...allPapers()]) e.inert = false;
       // a little paper again, where the big one was, and it falls
-      Object.assign(d.p, { state: 'free', x: clamp(b.x, PW / 2, innerWidth - PW / 2), y: b.y + PH / 2,
+      Object.assign(d.p, { state: 'free', x: c.x, y: c.y + PH / 2,
                            vx: rand(-140, 140), vy: -rand(0, 80), w: rand(-5, 5), rot: 0 });
       d.el.style.visibility = '';
       d.el.focus({ preventScroll: true });
     };
     if (reduce) return done();
-    const shrink = d.frame.animate([{ transform: 'none' }, { transform: `translate(${b.x * (1 - k)}px, ${b.y * (1 - k)}px) scale(${k})` }],
+    const shrink = d.frame.animate([{ transform: 'none' }, { transform: `translate(${c.x - b.x * k}px, ${c.y - b.y * k}px) scale(${k})` }],
                                    { duration: 480, easing: 'cubic-bezier(.55,0,.8,.35)', fill: 'forwards' });
     shrink.onfinish = () => { done(); shrink.cancel(); };
   }
   closeBtn.addEventListener('click', closeViewer);
-  addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+  const SCROLL_KEYS = { ArrowDown: 70, ArrowUp: -70, PageDown: 0.85, PageUp: -0.85, Home: -1e6, End: 1e6 };
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') return closeViewer();
+    if (active && !closing && viewer.classList.contains('zoomed') && e.key in SCROLL_KEYS) {
+      const se = active.frame.contentDocument.scrollingElement, v = SCROLL_KEYS[e.key];
+      e.preventDefault();
+      se.scrollBy({ top: Math.abs(v) < 1 ? v * innerHeight : v, behavior: 'smooth' });
+    }
+  });
 
   // ----- the menu -----
   const resumeLink = document.querySelector('.links a[href="resume/"]');

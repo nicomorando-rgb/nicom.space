@@ -134,6 +134,35 @@
   .embed nav { display: none; }
   .embed .sheet { animation: none; }
 
+  /* ---------- zoomed in: a bigger, flat page to scroll down ---------- */
+  /* the zoom button floats just above the page's top-right corner (placed by the script) */
+  .zoom-btn {
+    position: fixed; left: 0; top: 0; z-index: 3;
+    display: grid; place-items: center;
+    width: 40px; height: 40px; padding: 0;
+    border: 0; border-radius: 50%; cursor: pointer; outline: none;
+    color: #9a9a9a; background: rgba(20,21,26,.72);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    transition: color .15s, background .15s, box-shadow .15s;
+    animation: rise .9s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .zoom-btn.glide { transition: transform .6s cubic-bezier(.22,.8,.22,1), color .15s, background .15s, box-shadow .15s; }
+  .zoom-btn:hover, .zoom-btn:focus-visible { color: #fff; background: rgba(44,45,52,.85); box-shadow: inset 0 0 0 1px rgba(255,255,255,.32); }
+  .zoom-btn svg { width: 18px; height: 18px; display: block; }
+  .embed .zoom-btn { animation: none; }
+  @media screen {
+    .zoomed body { overflow: auto; scrollbar-color: rgba(255,255,255,.25) transparent; }
+    .zoomed nav { background: linear-gradient(rgba(0,0,0,.9) 60%, transparent); padding-bottom: 26px; }
+    .zoomed .stage { display: block; place-items: normal; height: auto; min-height: 100%; padding: 60px 24px 48px; }
+    .zoomed .sheet { width: min(100%, 1100px); height: auto; margin: 0 auto; }
+  }
+  @media screen and (max-width: 640px) {
+    /* wider than the screen: the page area scrolls across (the bar up top stays put), the page scrolls down */
+    .zoomed .stage { padding: 56px 12px 32px; overflow-x: auto; overflow-y: hidden; }
+    .zoomed .sheet { width: max(160%, 700px); margin: 0; }
+  }
+
   @media (max-width: 640px) {
     body { overflow: auto; }
     .stage { height: auto; min-height: 100%; padding: 56px 12px 24px; }
@@ -144,7 +173,7 @@
   @page { size: letter; margin: 0; }
   @media print {
     body { background: #fff; overflow: visible; }
-    nav, .edge, .glare { display: none; }
+    nav, .edge, .glare, .zoom-btn { display: none; }
     .stage { display: block; height: auto; padding: 0; perspective: none; }
     .sheet { width: 8.5in; height: 11in; animation: none; transform: none !important; }
     .paper { border-radius: 0; box-shadow: none; }
@@ -254,6 +283,7 @@
     </div>
   </div>
 </div>
+<button class="zoom-btn" type="button" aria-label="Zoom in" title="Zoom in" aria-pressed="false"></button>
 
 <script>
   const sheet = document.getElementById('sheet');
@@ -274,6 +304,7 @@
     sheet.prepend(layer);
   }
 
+  let zoomed = false;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hover = matchMedia('(hover: hover)').matches;
   const MAX_TILT = 8;    // degrees
@@ -294,10 +325,11 @@
   } else {
     if (hover) {
       addEventListener('mousemove', e => {
+        if (zoomed) return;               // zoomed in, it lies still
         tx = (e.clientX / innerWidth - 0.5) * 2;
         ty = (e.clientY / innerHeight - 0.5) * 2;
       });
-      document.addEventListener('mouseleave', () => { tx = 0.35; ty = -0.25; });
+      document.addEventListener('mouseleave', () => { if (!zoomed) { tx = 0.35; ty = -0.25; } });
     }
     let last = '';
     (function frame() {
@@ -307,6 +339,79 @@
       if (key !== last) { apply(); last = key; }  // stop repainting once settled, so text re-renders sharp
       requestAnimationFrame(frame);
     })();
+  }
+
+  // ----- zoom: the page grows to a readable size, lies flat (no more following the mouse),
+  // and you scroll down it. The homepage's viewer drives this through window.docZoom. -----
+  const root = document.documentElement, zoomBtn = document.querySelector('.zoom-btn');
+  const ZOOM_IN = '<svg viewBox="0 0 14 14" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="6" cy="6" r="4.4"/><path d="M9.3 9.3 12.6 12.6M4 6h4M6 4v4"/></g></svg>';
+  const ZOOM_OUT = ZOOM_IN.replace('M6 4v4', '');
+  let zoomAnim = null, glideT = 0;
+  function setZoom(on, instant) {
+    on = !!on;
+    if (on === zoomed) return zoomed;
+    const before = sheet.getBoundingClientRect();      // where it is now, mid-animation or not
+    if (zoomAnim) { zoomAnim.cancel(); zoomAnim = null; }
+    zoomed = on;
+    root.classList.toggle('zoomed', on);
+    scrollTo(0, 0);                                    // always from the top of the page
+    document.querySelector('.stage').scrollLeft = 0;
+    if (on) { tx = 0; ty = 0; } else { tx = 0.35; ty = -0.25; }
+    if (zoomBtn) {
+      zoomBtn.innerHTML = on ? ZOOM_OUT : ZOOM_IN;
+      zoomBtn.setAttribute('aria-label', on ? 'Zoom out' : 'Zoom in');
+      zoomBtn.title = on ? 'Zoom out' : 'Zoom in';
+      zoomBtn.setAttribute('aria-pressed', on);
+    }
+    if (zoomBtn && !instant && !reduce) {               // the button glides along with the page's corner
+      zoomBtn.classList.add('glide');
+      clearTimeout(glideT); glideT = setTimeout(() => zoomBtn.classList.remove('glide'), 650);
+    }
+    placeZoom();
+    dispatchEvent(new CustomEvent('doczoom', { detail: on }));   // the homepage's viewer listens
+    if (instant || reduce) { x = tx; y = ty; apply(); return zoomed; }
+    // glide from the old size and place to the new one
+    const tilt = sheet.style.transform;
+    sheet.style.transform = 'none';
+    const after = sheet.getBoundingClientRect();
+    sheet.style.transform = tilt;
+    const s = before.width / after.width;
+    const dx = before.left + before.width / 2 - (after.left + after.width / 2);
+    const dy = before.top + before.height / 2 - (after.top + after.height / 2);
+    zoomAnim = sheet.animate([{ translate: `${dx}px ${dy}px`, scale: `${s}` }, { translate: '0px 0px', scale: '1' }],
+                             { duration: 600, easing: 'cubic-bezier(.22,.8,.22,1)' });
+    zoomAnim.onfinish = () => { zoomAnim = null; };
+    return zoomed;
+  }
+  window.docZoom = setZoom;
+
+  // The button sits just above the page's top-right corner; zoomed in, it stays in view as you
+  // scroll. It keeps clear of the links up top (and, in the homepage's viewer, of its close button).
+  const SIZE = 40, GAP = 8, stage = document.querySelector('.stage');
+  function keepOut() {
+    const k = [...document.querySelectorAll('nav a')].map(a => a.getBoundingClientRect()).filter(r => r.width)
+      .map(r => ({ l: r.left - 10, t: r.top - 10, r: r.right + 10, b: r.bottom + 10 }));
+    if (root.classList.contains('embed')) k.push({ l: innerWidth - 56, t: 0, r: innerWidth, b: 52 });
+    return k.sort((a, b) => b.l - a.l);
+  }
+  function placeZoom() {
+    if (!zoomBtn) return;
+    const se = document.scrollingElement;
+    const left = sheet.offsetLeft - se.scrollLeft - stage.scrollLeft, top = sheet.offsetTop - se.scrollTop;
+    let right = Math.min(left + sheet.offsetWidth, innerWidth - 12);
+    const y = Math.max(top - GAP - SIZE, zoomed ? 10 : 4);
+    for (const k of keepOut()) if (y < k.b && y + SIZE > k.t && right > k.l && right - SIZE < k.r) right = k.l;
+    zoomBtn.style.transform = `translate(${Math.round(right - SIZE)}px, ${Math.round(y)}px)`;
+  }
+  if (zoomBtn) {
+    zoomBtn.innerHTML = ZOOM_IN;
+    zoomBtn.addEventListener('click', () => setZoom(!zoomed));
+    placeZoom();
+    addEventListener('scroll', placeZoom, { passive: true });
+    stage.addEventListener('scroll', placeZoom, { passive: true });
+    addEventListener('resize', placeZoom);
+    new ResizeObserver(placeZoom).observe(sheet);
+    document.fonts.ready.then(placeZoom);
   }
 </script>
 </body>
