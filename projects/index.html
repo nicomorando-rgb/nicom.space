@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects — Nico Morando</title>
+<meta name="description" content="Projects by Nico Morando. Coming soon.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='6' fill='%23111'/%3E%3C/svg%3E">
+<script>
+  // ?embed: shown inside the homepage's pop-out viewer, over the homepage itself
+  if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cmu-serif@5.2.2/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cmu-serif@5.2.2/500-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cmu-serif@5.2.2/700.css">
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: #000;
+    color: #777;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  nav {
+    position: fixed; inset: 0 0 auto 0;
+    display: flex; justify-content: space-between;
+    padding: 18px 24px;
+    z-index: 2;
+  }
+  nav a { color: #777; text-decoration: none; transition: color .15s; }
+  nav a:hover { color: #fff; }
+
+  /* ---------- stage + 3D sheet ---------- */
+  .stage {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    perspective: 1800px;
+    padding: 52px 24px 24px;
+  }
+  .sheet {
+    position: relative;
+    height: min(calc(100vh - 76px), calc((100vw - 48px) * 11 / 8.5));
+    aspect-ratio: 8.5 / 11;
+    container-type: inline-size;
+    transform-style: preserve-3d;
+    animation: rise .9s cubic-bezier(.2,.7,.2,1) both;
+  }
+  /* stacked layers behind the page give it a solid, rounded edge */
+  .edge {
+    position: absolute; inset: 0;
+    border-radius: 2.6cqw;
+    pointer-events: none;
+  }
+  .edge.shadow { box-shadow: 0 4cqw 12cqw rgba(255,255,255,0.07); }
+  .paper {
+    position: absolute; inset: 0;
+    border-radius: 2.6cqw;
+    background: #fff;
+    overflow: hidden;
+    box-shadow:
+      inset 0 0 0 1px rgba(0,0,0,0.05),
+      inset 0 0.25cqw 0 rgba(255,255,255,1);
+  }
+  .glare {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255,255,255,0.5), transparent 60%);
+    mix-blend-mode: soft-light;
+  }
+  @keyframes rise {
+    from { opacity: 0; translate: 0 24px; }
+    to   { opacity: 1; translate: 0 0; }
+  }
+
+  /* ---------- the resume itself, sized in points of a letter page ---------- */
+  .resume {
+    --pt: calc(96px / 72);              /* laid out at true letter size, then scaled to fit */
+    position: absolute; top: 0; left: 0;
+    width: 816px; height: 1056px;       /* 8.5in x 11in */
+    transform-origin: 0 0;
+    transform: scale(var(--k, 0.5));
+    padding: calc(var(--pt) * 22) calc(var(--pt) * 38) 0 calc(var(--pt) * 36);
+    font-family: "CMU Serif", "Latin Modern Roman", "Computer Modern", Georgia, serif;
+    font-weight: 500;
+    font-size: calc(var(--pt) * 9);
+    line-height: 1.13;
+    color: #000;
+    -webkit-font-smoothing: antialiased;
+  }
+  .resume a { color: inherit; text-decoration: none; }
+  .resume b { font-weight: 700; }
+  .resume header { text-align: center; }
+  .resume h1 {
+    font-weight: 500;
+    font-size: calc(var(--pt) * 24.9);
+    line-height: 1;
+    margin: 0 0 calc(var(--pt) * 2);
+  }
+  .resume .contact { font-size: calc(var(--pt) * 9); }
+  .resume h2 {
+    font-weight: 500;
+    font-variant: small-caps;
+    font-size: calc(var(--pt) * 12);
+    line-height: 1;
+    margin: calc(var(--pt) * 7) 0 calc(var(--pt) * 3);
+    padding-bottom: calc(var(--pt) * 2);
+    border-bottom: calc(var(--pt) * 0.5) solid #000;
+  }
+  .resume .entry { margin: 0 0 calc(var(--pt) * 1.5) calc(var(--pt) * 11); }
+  .resume .row { display: flex; justify-content: space-between; gap: calc(var(--pt) * 8); }
+  .resume .row.main { font-size: calc(var(--pt) * 10); }
+  .resume .row.sub { font-style: italic; font-size: calc(var(--pt) * 9); }
+  .resume .row.main .right { white-space: nowrap; }
+  .resume ul {
+    list-style: none;
+    margin: 0 0 calc(var(--pt) * 2);
+    padding: 0 calc(var(--pt) * 8) 0 calc(var(--pt) * 13);
+  }
+  .resume li { position: relative; text-align: justify; }
+  .resume li::before {
+    content: "•";
+    position: absolute;
+    left: calc(var(--pt) * -8);
+  }
+  .resume .skills { margin-left: calc(var(--pt) * 11); }
+  .resume .soon { margin: 0 0 0 calc(var(--pt) * 11); font-size: calc(var(--pt) * 10); }
+  .resume .skills p { margin: 0; }
+
+  .embed body { background: transparent; }
+  .embed nav { display: none; }
+  .embed .sheet { animation: none; }
+
+  @media (max-width: 640px) {
+    body { overflow: auto; }
+    .stage { height: auto; min-height: 100%; padding: 56px 12px 24px; }
+    .sheet { height: auto; width: 100%; }
+  }
+
+  /* ---------- printing / PDF export: a flat letter page ---------- */
+  @page { size: letter; margin: 0; }
+  @media print {
+    body { background: #fff; overflow: visible; }
+    nav, .edge, .glare { display: none; }
+    .stage { display: block; height: auto; padding: 0; perspective: none; }
+    .sheet { width: 8.5in; height: 11in; animation: none; transform: none !important; }
+    .paper { border-radius: 0; box-shadow: none; }
+    .resume { transform: none !important; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <a href="../">← nicom.space</a>
+</nav>
+
+<div class="stage">
+  <div class="sheet" id="sheet">
+    <div class="paper">
+      <article class="resume">
+        <header>
+          <h1>Projects</h1>
+          <div class="contact">
+            Nico Morando |
+            <a href="mailto:nico_morando@berkeley.edu">nico_morando@berkeley.edu</a> |
+            <a href="https://nicom.space" target="_top">nicom.space</a>
+          </div>
+        </header>
+
+        <h2>Coming soon</h2>
+        <p class="soon">Write-ups of my projects are on their way. Check back soon.</p>
+      </article>
+      <div class="glare" id="glare"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const sheet = document.getElementById('sheet');
+  const glare = document.getElementById('glare');
+  const resume = document.querySelector('.resume');
+
+  // Scale the full-size letter page down to whatever size the sheet is on screen.
+  new ResizeObserver(() => resume.style.setProperty('--k', sheet.clientWidth / 816)).observe(sheet);
+
+  // Build the page's thickness: thin layers stepping back in depth, darker toward the back.
+  const DEPTH = 12; // layers (≈ px of thickness)
+  for (let i = DEPTH; i >= 1; i--) {
+    const layer = document.createElement('div');
+    layer.className = 'edge' + (i === DEPTH ? ' shadow' : '');
+    const shade = Math.round(225 - (i / DEPTH) * 95);
+    layer.style.background = `rgb(${shade},${shade},${shade})`;
+    layer.style.transform = `translateZ(${-i}px)`;
+    sheet.prepend(layer);
+  }
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hover = matchMedia('(hover: hover)').matches;
+  const MAX_TILT = 8;    // degrees
+  const MAX_SHIFT = 12;  // px
+  let tx = 0.35, ty = -0.25; // start slightly turned so the edge is visible
+  let x = tx, y = ty;
+
+  function apply() {
+    sheet.style.transform =
+      `translate3d(${x * MAX_SHIFT}px, ${y * MAX_SHIFT}px, 0) ` +
+      `rotateY(${x * MAX_TILT}deg) rotateX(${-y * MAX_TILT}deg)`;
+    glare.style.setProperty('--gx', `${50 + x * 50}%`);
+    glare.style.setProperty('--gy', `${50 + y * 50}%`);
+  }
+
+  if (reduce) {
+    apply();
+  } else {
+    if (hover) {
+      addEventListener('mousemove', e => {
+        tx = (e.clientX / innerWidth - 0.5) * 2;
+        ty = (e.clientY / innerHeight - 0.5) * 2;
+      });
+      document.addEventListener('mouseleave', () => { tx = 0.35; ty = -0.25; });
+    }
+    let last = '';
+    (function frame() {
+      x += (tx - x) * 0.08;
+      y += (ty - y) * 0.08;
+      const key = x.toFixed(4) + y.toFixed(4);
+      if (key !== last) { apply(); last = key; }  // stop repainting once settled, so text re-renders sharp
+      requestAnimationFrame(frame);
+    })();
+  }
+</script>
+</body>
+</html>
