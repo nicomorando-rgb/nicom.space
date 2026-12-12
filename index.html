@@ -34,6 +34,17 @@
   #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 
   main { position: relative; z-index: 1; text-align: center; }
+  /* while an order is out, the header steps aside (the notice under it stays) */
+  main > h1, main > .sub, main > .links, main > .email { transition: opacity .7s ease; }
+  main.ordering > h1, main.ordering > .sub, main.ordering > .links, main.ordering > .email {
+    opacity: 0; pointer-events: none; transition-duration: .5s;
+  }
+  main.ordering > .sub { transition-delay: .05s; }
+  main.ordering > .links { transition-delay: .1s; }
+  main.ordering > .email { transition-delay: .15s; }
+  main > .sub { transition-delay: .1s; }
+  main > .links { transition-delay: .2s; }
+  main > .email { transition-delay: .3s; }
   h1 {
     font-size: 30px;
     font-weight: 400;
@@ -298,38 +309,29 @@
   #viewer.zoomed .close, #viewer.zoomed .bar a { background: rgba(14,15,19,.78); }
   #viewer.zoomed .close:hover { background: rgba(40,41,46,.9); }
 
-  /* the order notice: a small box under the email, centered */
+  /* the order notice, under the email: set like the menu, with the same dashed "on its way" line */
   #toast {
-    position: absolute; left: 50%; top: 100%; margin-top: 26px;
+    position: absolute; left: 50%; top: 100%; margin-top: 34px;
     width: max-content; max-width: calc(100vw - 40px);
-    padding: 14px 22px 15px;
-    border: 1px solid rgba(255,255,255,.12); border-radius: 9px;
-    background: rgba(14,15,19,.8);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    box-shadow: 0 10px 30px rgba(0,0,0,.35);
-    color: #d6d6da; font-size: 13px; letter-spacing: .02em; line-height: 1.5; text-align: center;
-    opacity: 0; transform: translate(-50%, 8px) scale(.97);
-    transition: opacity .35s, transform .45s cubic-bezier(.2,.7,.2,1);
+    text-align: center; line-height: 1.5;
+    opacity: 0; transform: translate(-50%, 6px);
+    transition: opacity .5s, transform .6s cubic-bezier(.2,.7,.2,1);
     pointer-events: none;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   #toast .k {
-    display: block; margin-bottom: 5px;
-    color: var(--muted); font-size: 10.5px; letter-spacing: .17em; text-transform: uppercase;
+    position: relative; display: inline-block; padding: 5px 0;
+    color: #c4c4c8; font-size: 12.5px; letter-spacing: .17em; text-transform: uppercase;
   }
-  #toast .k::before {
-    content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 8px 2px 0;
-    border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px var(--gold); vertical-align: middle;
-    animation: waiting 1.4s ease-in-out infinite;
+  #toast .k::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+    background: repeating-linear-gradient(90deg, #c4c4c8 0 3px, transparent 3px 6px);
+    opacity: .45; animation: waiting 1.4s ease-in-out infinite;
   }
-  #toast .m { display: block; }
-  #toast .c {                          /* the countdown to the rocket coming back into view */
-    display: block; margin-top: 9px;
-    color: #fff; font-size: 19px; font-weight: 300; letter-spacing: .08em;
-    font-variant-numeric: tabular-nums;
-  }
-  #toast .c small { display: block; margin-top: 1px; color: var(--muted); font-size: 10px; letter-spacing: .17em; text-transform: uppercase; }
-  #toast .c.wait { font-size: 12px; letter-spacing: .04em; color: #c4c4c8; }
+  #toast .c { color: #fff; font-variant-numeric: tabular-nums; }
+  #toast .c::before { content: "\00b7"; margin: 0 .7em; color: var(--muted); }
+  #toast .c:empty::before { content: none; }
+  #toast .m { display: block; margin-top: 12px; color: var(--muted); font-size: 12.5px; letter-spacing: .01em; }
 
   @media (max-width: 480px) {
     .links { gap: 12px 26px; }
@@ -354,7 +356,7 @@
     <a href="projects/">Projects</a>
   </nav>
   <a class="email" href="mailto:nico_morando@berkeley.edu">nico_morando@berkeley.edu</a>
-  <div id="toast" role="status" aria-live="polite"><span class="k">On its way</span><span class="m"></span><span class="c"></span></div>
+  <div id="toast" role="status" aria-live="polite"><span class="k"><span class="n"></span><span class="c"></span></span><span class="m"></span></div>
 </main>
 
 <!-- rocket drawn after the Space Enterprise at Berkeley logo -->
@@ -1774,7 +1776,8 @@
   // order comes back into view.
   const toastEl = document.getElementById('toast'), countEl = toastEl.querySelector('.c');
   let watching = null;              // { kind, eta (clock ms, once its flight is up), shown }
-  function toast(kind, msg) {
+  function toast(kind, head, msg) {
+    toastEl.querySelector('.n').textContent = head;
     toastEl.querySelector('.m').textContent = msg;
     toastEl.classList.add('show');
     if (!watching || watching.kind !== kind) watching = { kind, eta: null, shown: Infinity, text: '' };
@@ -1813,17 +1816,16 @@
     if (!watching) return;
     const eta = order[watching.kind] === 'aboard' && watching.eta ? watching.eta : etaGuess(now);
     let text;
-    if (eta == null) text = '<span>after this flight</span>';
+    if (eta == null) text = 'next flight';
     else {
       // only ever counts down; holds at 1 if the rocket is a moment late
       watching.shown = Math.max(1, Math.min(watching.shown, Math.ceil((eta - now) / 1000)));
       const n = watching.shown;
-      text = `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}<small>until reentry</small>`;
+      text = `T\u2212${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
     }
     if (text !== watching.text) {
       watching.text = text;
-      countEl.innerHTML = text;
-      countEl.classList.toggle('wait', eta == null);
+      countEl.textContent = text;
     }
   }
 
@@ -2189,11 +2191,12 @@
       d.el.hidden = false;
       return openViewer(d);
     }
-    toast(kind, `${d.name} will be delivered shortly to a desktop near you!`);
-    if (request(kind)) { button.classList.add('busy'); loadFrame(d); acknowledge(kind); }
+    toast(kind, `${d.name} en route`, 'Arriving shortly at a desktop near you.');
+    if (request(kind)) { button.classList.add('busy'); loadFrame(d); acknowledge(kind); main.classList.add('ordering'); }
   }
   function delivered(kind) {
     (kind === 'resume' ? resumeLink : projectsLink).classList.remove('busy');
+    if (Object.values(order).every(v => v === 'done')) main.classList.remove('ordering');   // all out: the header comes back
   }
   resumeLink.addEventListener('click', e => { if (plainClick(e)) { e.preventDefault(); ask('resume', resumeLink); } });
   projectsLink.addEventListener('click', e => { if (plainClick(e)) { e.preventDefault(); ask('projects', projectsLink); } });
