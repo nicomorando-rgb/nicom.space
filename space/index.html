@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* fade in on arrival, even if something below fails */(c => { c.add('fadein'); const show = () => c.remove('fadein'); addEventListener('DOMContentLoaded', () => { requestAnimationFrame(show); setTimeout(show, 400); }); })(document.documentElement.classList)</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nico Morando</title>
+<meta name="description" content="Nico Morando — nuclear engineering at UC Berkeley.">
+<meta name="theme-color" content="#050608">
+<meta property="og:title" content="Nico Morando">
+<meta property="og:description" content="Nuclear engineering at UC Berkeley.">
+<meta property="og:url" content="https://nicom.space/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='6' fill='%23111'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #050608;
+    --ink: #ececec;
+    --muted: #8a8a8a;
+    --faint: #5c5c5c;
+    --gold: #f4b84f;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 24px 24px 120px;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    transition: opacity .45s ease;
+  }
+  /* switching between the two homepages: a quick fade */
+  .fadein body, .leaving body { opacity: 0; }
+  .leaving body { transition-duration: .3s; }
+  /* top left: over to the other homepage */
+  .switch {
+    position: fixed; top: 16px; left: 20px; z-index: 6;
+    color: #8a8a8a; font-size: 11px; letter-spacing: 0.17em; text-transform: uppercase; text-decoration: none;
+    padding: 5px 0; transition: color .25s;
+  }
+  .switch::before, .switch::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: currentColor;
+  }
+  .switch::before { opacity: .25; }
+  .switch::after { transform: scaleX(0); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+  .switch:hover, .switch:focus-visible { color: #fff; }
+  .switch:hover::after, .switch:focus-visible::after { transform: scaleX(1); }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+  main { position: relative; z-index: 1; text-align: center; }
+  /* while an order is out, the header steps aside (the notice under it stays) */
+  main > h1, main > .sub, main > .links, main > .email { transition: opacity .7s ease; }
+  main.ordering > h1, main.ordering > .sub, main.ordering > .links, main.ordering > .email {
+    opacity: 0; pointer-events: none; transition-duration: .5s;
+  }
+  main.ordering > .sub { transition-delay: .05s; }
+  main.ordering > .links { transition-delay: .1s; }
+  main.ordering > .email { transition-delay: .15s; }
+  main > .sub { transition-delay: .1s; }
+  main > .links { transition-delay: .2s; }
+  main > .email { transition-delay: .3s; }
+  h1 {
+    font-size: 30px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin: 0 0 10px;
+  }
+  .sub {
+    margin: 0 0 36px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 36px; }
+  .links > *, .email {
+    position: relative;
+    text-decoration: none;
+    transition: color .25s;
+  }
+  .links > * {
+    color: #c4c4c8;
+    font-family: inherit;
+    font-size: 12.5px;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    padding: 5px 0;
+  }
+  .links button {
+    background: none; border: 0; border-radius: 0; margin: 0;
+    line-height: inherit; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* a faint underline at rest so they read as links; on hover a bright one draws in over it */
+  .links > *::before, .links > *::after {
+    content: "";
+    position: absolute; left: 0; right: 0; bottom: -1px;
+    height: 1px;
+    background: currentColor;
+  }
+  .links > *::before { opacity: .25; }
+  .links > *::after {
+    transform: scaleX(0);
+    transition: transform .35s cubic-bezier(.2,.7,.2,1);
+  }
+  .links > *:hover, .links > *:focus-visible { color: #fff; }
+  .links > *:hover::after, .links > *:focus-visible::after { transform: scaleX(1); }
+  .links .arrow { display: inline-block; margin-left: 3px; font-size: 10px; transition: transform .25s; }
+  .links a:hover .arrow { transform: translate(1px, -1px); }
+  /* a dashed underline marks something the rocket can fetch; it pulses while it's on the way */
+  .links .busy::before {
+    background: repeating-linear-gradient(90deg, #c4c4c8 0 3px, transparent 3px 6px);
+    opacity: .45;
+  }
+  .links .busy::before { animation: waiting 1.4s ease-in-out infinite; }
+  @keyframes waiting { 50% { opacity: .1; } }
+
+  .email {
+    display: inline-block;
+    margin-top: 22px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+  .email:hover, .email:focus-visible { color: var(--ink); }
+
+  /* ---------- rocket ---------- */
+  #rocket {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 2;
+    width: 40px;
+    height: 76px;
+    margin-left: -20px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #rocket:focus-visible { outline: 1px solid var(--faint); outline-offset: 6px; border-radius: 4px; }
+  #rocket svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  #rocket .body { fill: #e9e9e9; transition: fill .3s; }
+  #rocket:hover .body { fill: #fff; }
+  #rocket .spark { fill: var(--gold); transform-box: fill-box; transform-origin: center; opacity: 0; transition: opacity .2s; }
+  #rocket.firing .spark { opacity: 1; animation: burn .08s linear infinite alternate; }
+  #rocket .legs {
+    stroke: #c9c9cf; stroke-width: 9; stroke-linecap: round; fill: none;
+    transform-box: fill-box; transform-origin: 50% 0;
+    transform: scale(.3, .08); opacity: 0;
+    transition: transform .5s cubic-bezier(.3,1.5,.5,1), opacity .15s;
+  }
+  #rocket.legs-out .legs { transform: none; opacity: 1; }
+  #rocket.firing svg { filter: drop-shadow(0 8px 7px rgba(255,140,50,.55)); }
+  #rocket.firing .body { fill: #fff6ea; }
+  @keyframes burn { from { transform: scale(.8); } to { transform: scale(1.25); } }
+
+  /* ---------- astronaut (pixel art, 1 pixel = 2px) ---------- */
+  #astro {
+    position: fixed; left: 0; top: 0;
+    z-index: 4;
+    width: 16px; height: 22px;
+    margin: -22px 0 0 -8px;            /* anchor at the feet */
+    padding: 0;
+    cursor: grab;
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  #astro::before { content: ""; position: absolute; inset: -8px; }   /* bigger grab area */
+  #astro.held { cursor: grabbing; }
+  #astro svg { width: 100%; height: 100%; display: block; overflow: visible; shape-rendering: crispEdges; }
+  #astro.left svg { transform: scaleX(-1); }
+  #astro .stride { visibility: hidden; }
+  #astro.walking .stand  { animation: frame-a .42s steps(1) infinite; }
+  #astro.walking .stride { animation: frame-b .42s steps(1) infinite; }
+  #astro.walking .top    { animation: frame-bob .42s steps(1) infinite; }
+  #astro.held .stand  { animation: frame-a .2s steps(1) infinite; }
+  #astro.held .stride { animation: frame-b .2s steps(1) infinite; }
+  @keyframes frame-a { 50% { visibility: hidden; } }
+  @keyframes frame-b { 0% { visibility: hidden; } 50% { visibility: visible; } }
+  @keyframes frame-bob { 50% { transform: translateY(1px); } }
+  /* turned to face you, and saluting */
+  #astro .front, #astro .salute { display: none; }
+  #astro.facing svg { transform: none; }
+  #astro.facing .top, #astro.facing .stand, #astro.facing .stride { display: none; }
+  #astro.facing .front { display: inline; }
+  #astro.facing.saluting .front .arms { display: none; }
+  #astro.facing.saluting .salute { display: inline; }
+
+  /* what he says when an order comes in, typed out over his head */
+  #bubble {
+    position: fixed; left: 0; top: 0; z-index: 5;
+    pointer-events: none; white-space: nowrap;
+    padding: 7px 11px 8px;
+    border: 1px solid rgba(255,255,255,.14); border-radius: 8px;
+    background: rgba(14,15,19,.88);
+    color: #d6d6da; font-size: 12px; letter-spacing: .02em;
+    opacity: 0; transition: opacity .3s;
+  }
+  #bubble.show { opacity: 1; }
+  #bubble::after {                     /* the tail, pointing down at him */
+    content: ""; position: absolute; top: 100%; left: var(--tail, 50%);
+    width: 7px; height: 7px; margin: -3.5px 0 0 -4.5px;
+    background: rgb(14,15,19); border: solid rgba(255,255,255,.14); border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+  }
+  #bubble i {                          /* the typing caret */
+    display: inline-block; width: 1px; height: 11px; margin: 0 0 -1px 2px;
+    background: currentColor; animation: caret .8s steps(1) infinite;
+  }
+  #bubble.typed i { display: none; }
+  @keyframes caret { 50% { opacity: 0; } }
+
+  /* ---------- launch tower with catch arms ---------- */
+  #tower, #arms {
+    position: fixed; left: calc(50% - 50px); bottom: 39px;
+    width: 110px; height: 142px;
+    z-index: 1; overflow: visible; pointer-events: none;
+  }
+  #arms { z-index: 3; }               /* the near arm passes in front of the rocket */
+  #tower .pad { fill: #222228; }
+  #tower .rail { stroke: #5d5d66; stroke-width: 1.4; fill: none; }
+  #tower .brace { stroke: #3b3b43; stroke-width: .8; fill: none; }
+  #tower .arm { stroke: #64646d; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+  #arms .arm { stroke: #a2a2ab; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+  #tower .car { fill: #6b6b74; }
+  #tower .beacon { fill: #ff5a4f; animation: beacon 2.4s steps(1) infinite; }
+  @keyframes beacon { 0% { opacity: 1; } 10% { opacity: .12; } }
+
+  #rocket .rcs { fill: #8e8e97; }
+  #rocket .hatch { fill: #1a2030; stroke: var(--gold); stroke-width: 5; opacity: 0; transition: opacity .12s; }
+  #rocket.hatch-open .hatch { opacity: 1; }
+
+  /* ---------- deliveries: the little documents, their viewer, the notice ---------- */
+  .paper {
+    position: fixed; left: 0; top: 0; z-index: 5;
+    width: 30px; height: 39px; margin: -39px 0 0 -15px; /* anchor at the bottom edge */
+    perspective: 140px;
+    cursor: grab; touch-action: none; outline: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  .paper[hidden] { display: none; }
+  .paper.held { cursor: grabbing; }
+  .paper .pg {
+    position: absolute; inset: 0;
+    border-radius: 2px;
+    background: #f7f7f4;
+    overflow: hidden;
+    transform: rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg));
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.3), 1px 1px 0 #d2d2d2, 2px 2px 0 #a6a6a6, 3px 3px 0 #7d7d7d,
+                0 10px 18px rgba(0,0,0,.55);
+  }
+  .paper .pg::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 20%), rgba(255,255,255,.65), transparent 65%);
+    mix-blend-mode: soft-light;
+  }
+  .paper svg { width: 100%; height: 100%; display: block; }
+  .paper:focus-visible .pg { outline: 1px solid var(--muted); outline-offset: 4px; }
+  /* pixel-font name tags that ride above them */
+  .tag {
+    position: fixed; left: 0; top: 0; z-index: 5;
+    pointer-events: none;
+    fill: #fff; opacity: 0; transition: opacity .35s;
+    filter: drop-shadow(0 1px 0 rgba(0,0,0,.75));
+  }
+  .tag.show { opacity: .92; }
+  .tag svg { display: block; shape-rendering: crispEdges; }
+  /* until you first open one: a curved arrow and "click here to view!" riding along above it */
+  .hint {
+    position: fixed; left: 0; top: 0; z-index: 5;
+    pointer-events: none; white-space: nowrap;
+    color: #c4c4c8; opacity: 0; transition: opacity .5s;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,.8));
+  }
+  .hint.show { opacity: 1; }
+  .hint > div { display: flex; flex-direction: column; align-items: flex-start; animation: bob 1.6s ease-in-out infinite; }
+  .hint span { padding-left: 30px; font-size: 12px; letter-spacing: .04em; }
+  .hint svg { display: block; margin-top: 1px; overflow: visible; }
+  .hint.flip > div { align-items: flex-end; }
+  .hint.flip span { padding: 0 30px 0 0; }
+  .hint.flip svg { transform: scaleX(-1); }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+
+  #viewer { position: fixed; inset: 0; z-index: 10; }
+  #viewer[hidden] { display: none; }
+  #viewer .veil {
+    position: absolute; inset: 0;
+    background: rgba(5,6,8,.5);
+    -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+    opacity: 0; transition: opacity .45s;
+  }
+  #viewer iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border: 0; background: transparent;
+    transform-origin: 0 0;
+  }
+  #viewer .bar {
+    position: absolute; inset: 0 0 auto 0;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 12px 0 24px;
+    opacity: 0; transition: opacity .3s;
+    pointer-events: none;
+  }
+  #viewer .bar > * { pointer-events: auto; }
+  #viewer.open .veil, #viewer.open .bar { opacity: 1; }
+  #viewer .bar a {
+    color: #777; font-size: 13px; text-decoration: none;
+    padding: 6px 10px; margin-left: -10px; border-radius: 7px;
+    transition: color .15s, background .3s;
+  }
+  #viewer .bar a:hover { color: #fff; }
+  #viewer .close {
+    width: 36px; height: 36px; display: grid; place-items: center; padding: 0; margin-left: auto;
+    border: 0; border-radius: 50%; background: none; color: #9a9a9a; cursor: pointer; outline: none;
+    transition: color .15s, background .3s;
+  }
+  #viewer .close:hover, #viewer .close:focus-visible { color: #fff; background: rgba(255,255,255,.08); }
+  #viewer .close svg { width: 14px; height: 14px; display: block; }
+  /* zoomed in (with the button on the page itself), the page scrolls under these: give them a dark backing */
+  #viewer.zoomed .close, #viewer.zoomed .bar a { background: rgba(14,15,19,.78); }
+  #viewer.zoomed .close:hover { background: rgba(40,41,46,.9); }
+
+  /* the order notice, under the email: set like the menu, with the same dashed "on its way" line */
+  #toast {
+    position: absolute; left: 50%; top: 100%; margin-top: 34px;
+    width: max-content; max-width: calc(100vw - 40px);
+    text-align: center; line-height: 1.5;
+    opacity: 0; transform: translate(-50%, 6px);
+    transition: opacity .5s, transform .6s cubic-bezier(.2,.7,.2,1);
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast .k {
+    position: relative; display: inline-block; padding: 5px 0;
+    color: #c4c4c8; font-size: 12.5px; letter-spacing: .17em; text-transform: uppercase;
+  }
+  #toast .k::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+    background: repeating-linear-gradient(90deg, #c4c4c8 0 3px, transparent 3px 6px);
+    opacity: .45; animation: waiting 1.4s ease-in-out infinite;
+  }
+  #toast .c { color: #fff; font-variant-numeric: tabular-nums; }
+  #toast .c::before { content: "\00b7"; margin: 0 .7em; color: var(--muted); }
+  #toast .c:empty::before { content: none; }
+  #toast .m { display: block; margin-top: 12px; color: var(--muted); font-size: 12.5px; letter-spacing: .01em; }
+
+  @media (max-width: 480px) {
+    .links { gap: 12px 26px; }
+    h1 { font-size: 26px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #rocket.idle svg, #rocket.idle .spark { animation: none; }
+  }
+  /* off the page (another tab or window): everything holds still */
+  .paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<a class="switch" href="../">Switch to nuclear</a>
+
+<main>
+  <h1>Nico Morando</h1>
+  <p class="sub">Nuclear Engineering · UC Berkeley</p>
+  <nav class="links">
+    <a href="https://www.linkedin.com/in/nicomorando" target="_blank" rel="noopener">LinkedIn<span class="arrow">↗</span></a>
+    <a href="../resume/">Resume</a>
+    <a href="../projects/">Projects</a>
+  </nav>
+  <a class="email" href="mailto:nico_morando@berkeley.edu">nico_morando@berkeley.edu</a>
+  <div id="toast" role="status" aria-live="polite"><span class="k"><span class="n"></span><span class="c"></span></span><span class="m"></span></div>
+</main>
+
+<!-- rocket drawn after the Space Enterprise at Berkeley logo -->
+<svg id="tower" viewBox="-50 0 110 142" aria-hidden="true">
+  <rect class="pad" x="-46" y="140" width="104" height="2"/>
+  <path class="brace" d=""/>
+  <path class="rail" d="M30 140 V20 M46 140 V20 M38 20 V8"/>
+  <circle class="beacon" cx="38" cy="6" r="1.7"/>
+  <g id="carriage" transform="translate(0 30)">
+    <g id="arm" transform="rotate(80 30 0)"><path class="arm" d="M30 -1 H-11 M-11 -1 v-4"/></g>
+    <rect class="car" x="27" y="-3.5" width="22" height="7" rx="1"/>
+  </g>
+</svg>
+
+<button id="rocket" class="idle legs-out" type="button" aria-label="Launch the rocket" title="Launch">
+  <svg viewBox="290 105 226 570" aria-hidden="true">
+    <path class="legs" d="M383 488 L344 578 M423 488 L462 578 M334 578 H352 M454 578 H472"/>
+    <path class="body" d="M403 110 Q372 170 372 196 L372 465 Q372 505 347 532 L403 557 L460 532 Q434 505 434 465 L434 196 Q434 170 403 110 Z"/>
+    <path class="body" d="M362 340 L336 398 L336 470 Q336 505 295 522 L317 537 Q362 515 362 470 Z"/>
+    <path class="body" d="M444 340 L470 398 L470 470 Q470 505 511 522 L489 537 Q444 515 444 470 Z"/>
+    <path class="rcs" d="M372 206 h-10 q-4 0 -4 4 v18 q0 4 4 4 h10 Z M434 206 h10 q4 0 4 4 v18 q0 4 -4 4 h-10 Z"/>
+    <rect class="hatch" x="391" y="286" width="24" height="40" rx="6"/>
+    <path class="spark" d="M361 562 Q365 590 393 594 Q365 598 361 626 Q357 598 329 594 Q357 590 361 562 Z"/>
+    <path class="spark" d="M430 574 Q432 590 448 592 Q432 594 430 610 Q428 594 412 592 Q428 590 430 574 Z"/>
+    <path class="spark" d="M405 617 Q408 640 431 643 Q408 646 405 669 Q402 646 379 643 Q402 640 405 617 Z"/>
+  </svg>
+</button>
+
+<svg id="arms" viewBox="-50 0 110 142" aria-hidden="true">
+  <g id="carriage-front" transform="translate(0 30)">
+    <g id="arm-front" transform="rotate(80 30 0)"><path class="arm" d="M30 1 H-11 M-11 1 v-4"/></g>
+  </g>
+</svg>
+
+<div id="astro" aria-hidden="true"></div>
+<div id="bubble" aria-hidden="true"></div>
+<div class="paper" id="paper-resume" role="button" tabindex="0" aria-label="Resume. Drag it around, or click to open it." hidden><div class="pg"></div></div>
+<div class="paper" id="paper-projects" role="button" tabindex="0" aria-label="Projects. Drag it around, or click to open it." hidden><div class="pg"></div></div>
+<div class="tag" id="tag-resume" aria-hidden="true"></div>
+<div class="tag" id="tag-projects" aria-hidden="true"></div>
+<div class="hint" id="hint-resume" aria-hidden="true"></div>
+<div class="hint" id="hint-projects" aria-hidden="true"></div>
+<div id="viewer" role="dialog" aria-modal="true" aria-label="Resume" hidden>
+  <div class="veil"></div>
+  <iframe title="Resume" data-doc="resume" hidden></iframe>
+  <iframe title="Projects" data-doc="projects" hidden></iframe>
+  <div class="bar">
+    <a class="pdf" href="../resume.pdf" download="Nico_Morando_Resume.pdf">Download PDF</a>
+    <button class="close" type="button" aria-label="Close the resume"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ----- switching homepages: fade out, then go -----
+  const switchLink = document.querySelector('.switch');
+  addEventListener('pageshow', () => document.documentElement.classList.remove('leaving'));
+  switchLink.addEventListener('click', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    document.documentElement.classList.add('leaving');
+    setTimeout(() => { location.href = switchLink.href; }, 300);
+  });
+
+  // ----- off the page (another tab, another window), everything stops, to spare the GPU and
+  // battery. The clock stops with it, so a flight picks up exactly where it left off. -----
+  let paused = false, pausedAt = 0, lost = 0;
+  const clock = () => (paused ? pausedAt : performance.now()) - lost;
+  const waiting = [], timers = [];
+  // the next animation frame, on the stopped clock; held back while paused
+  const frame = fn => requestAnimationFrame(ts => paused ? waiting.push(fn) : fn(ts - lost));
+  // a timeout on the stopped clock (run from the sky's frame loop)
+  const later = (fn, ms) => timers.push({ at: clock() + ms, fn });
+  function runTimers(now) {
+    for (const k of timers.filter(k => now >= k.at)) { timers.splice(timers.indexOf(k), 1); k.fn(); }
+  }
+  function checkPaused() {
+    const off = document.hidden || !document.hasFocus();    // focus inside the document viewer still counts
+    if (off === paused) return;
+    document.documentElement.classList.toggle('paused', off);
+    if (off) { paused = true; pausedAt = performance.now(); return; }
+    lost += performance.now() - pausedAt;
+    paused = false;
+    waiting.splice(0).forEach(frame);
+  }
+  const recheck = () => setTimeout(checkPaused, 0);         // let focus settle (it may be moving into the viewer)
+  document.addEventListener('visibilitychange', checkPaused);
+  addEventListener('blur', recheck);
+  addEventListener('focus', checkPaused);
+  addEventListener('pageshow', checkPaused);
+  checkPaused();
+
+  let W = 0, H = 0, dpr = 1, stars = [], meteor = null;
+  const SR = 0.5;                                  // smoke layer resolution (CSS px -> layer px)
+  const smokeLayer = document.createElement('canvas'), sctx = smokeLayer.getContext('2d');
+  let nextMeteor = clock() + 6000 + Math.random() * 8000;
+
+  function build() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    smokeLayer.width = Math.ceil(W * SR); smokeLayer.height = Math.ceil(H * SR);
+    const count = Math.round((W * H) / 9000);
+    stars = Array.from({ length: count }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() < 0.9 ? 0.3 + Math.random() * 0.6 : 0.9 + Math.random() * 0.5,
+      a: 0.15 + Math.random() * 0.65,
+      tw: Math.random() < 0.25 ? 0.6 + Math.random() * 1.6 : 0,   // twinkle speed, 0 = steady
+      ph: Math.random() * Math.PI * 2,
+    }));
+    // a few faint four-point sparkles, like the ones under the rocket
+    for (let i = 0; i < 4; i++) {
+      stars.push({ x: Math.random() * W, y: Math.random() * H * 0.8, sparkle: 3 + Math.random() * 3,
+                   a: 0.35 + Math.random() * 0.3, tw: 0.4 + Math.random() * 0.6, ph: Math.random() * 6 });
+    }
+  }
+
+  function sparkle(x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
+    ctx.fill();
+  }
+
+  let last = clock();
+  function draw(now, still) {
+    const dt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now);
+    const t = now / 1000;
+    ctx.clearRect(0, 0, W, H);
+
+    for (const s of stars) {
+      const a = s.tw && !reduce ? s.a * (0.55 + 0.45 * Math.sin(t * s.tw + s.ph)) : s.a;
+      ctx.fillStyle = `rgba(255,255,255,${a})`;
+      if (s.sparkle) { sparkle(s.x, s.y, s.sparkle); continue; }
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // an occasional shooting star
+    if (!reduce && !meteor && now > nextMeteor) {
+      const ang = (Math.PI / 180) * (20 + Math.random() * 25);
+      meteor = { x: Math.random() * W * 0.7, y: Math.random() * H * 0.4, ang, life: 0, dur: 0.9 };
+      nextMeteor = now + 9000 + Math.random() * 12000;
+    }
+    if (meteor) {
+      meteor.life += dt;
+      const p = meteor.life / meteor.dur;
+      const dist = 520 * p, len = 90 * Math.sin(Math.PI * Math.min(p, 1));
+      const hx = meteor.x + Math.cos(meteor.ang) * dist, hy = meteor.y + Math.sin(meteor.ang) * dist;
+      const tx = hx - Math.cos(meteor.ang) * len, ty = hy - Math.sin(meteor.ang) * len;
+      const g = ctx.createLinearGradient(tx, ty, hx, hy);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(1, `rgba(255,255,255,${0.7 * (1 - p)})`);
+      ctx.strokeStyle = g; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+      if (p >= 1) meteor = null;
+    }
+
+    stepPlume(dt, t);
+    drawPlume(t);
+
+    runTimers(now);
+    updateTower(dt);
+    updateAstro(dt, now);
+    if (!still) frame(draw);
+  }
+
+  // resizing clears the sky: while paused, paint it once more as it stands
+  addEventListener('resize', () => { build(); if (paused) requestAnimationFrame(() => paused && draw(clock(), true)); });
+  build();
+  requestAnimationFrame(() => draw(clock()));     // the first frame always, even if the page opens out of focus
+
+  // ---------- exhaust plume ----------
+  // A small particle fluid sim. Hot gas is carried by a curl-noise velocity field (divergence-free,
+  // so it swirls like real turbulence), colored along a blackbody ramp as it cools, and turns into
+  // textured smoke that billows across the pad, is lit orange from below, and lingers as a trail.
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  function mulberry(seed) {
+    return () => {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // Perlin noise -> curl field
+  const PERM = new Uint8Array(512);
+  {
+    const r = mulberry(11), p = [...Array(256).keys()];
+    for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+    for (let i = 0; i < 512; i++) PERM[i] = p[i & 255];
+  }
+  const GRAD = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7071, .7071], [-.7071, .7071], [.7071, -.7071], [-.7071, -.7071]];
+  const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+  function noise(x, y) {
+    const X = Math.floor(x), Y = Math.floor(y), xi = X & 255, yi = Y & 255;
+    x -= X; y -= Y;
+    const u = fade(x), v = fade(y);
+    const ga = GRAD[PERM[PERM[xi] + yi] & 7], gb = GRAD[PERM[PERM[xi + 1] + yi] & 7];
+    const gc = GRAD[PERM[PERM[xi] + yi + 1] & 7], gd = GRAD[PERM[PERM[xi + 1] + yi + 1] & 7];
+    const a = ga[0] * x + ga[1] * y, b = gb[0] * (x - 1) + gb[1] * y;
+    const c = gc[0] * x + gc[1] * (y - 1), d = gd[0] * (x - 1) + gd[1] * (y - 1);
+    const top = a + u * (b - a);
+    return top + v * (c + u * (d - c) - top);
+  }
+  const fbm = (u, v) => noise(u, v) + 0.5 * noise(u * 2.03 + 17.1, v * 2.03 + 3.7);
+  const CURL = [0, 0];
+  function curl(x, y, t) {
+    const u = x * 0.011 + t * 0.12, v = y * 0.011 - t * 0.33, e = 0.03;
+    CURL[0] = (fbm(u, v + e) - fbm(u, v - e)) / (2 * e);
+    CURL[1] = -(fbm(u + e, v) - fbm(u - e, v)) / (2 * e);
+    return CURL;
+  }
+
+  // sprites
+  function sprite(size, paint) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    paint(c.getContext('2d'), size);
+    return c;
+  }
+  const RAMP = [[0, [0, 0, 0]], [0.1, [92, 18, 4]], [0.25, [194, 49, 11]], [0.45, [255, 116, 24]],
+                [0.65, [255, 180, 63]], [0.85, [255, 234, 166]], [1, [255, 255, 255]]];
+  function ramp(v) {
+    for (let i = 1; i < RAMP.length; i++) if (v <= RAMP[i][0]) {
+      const [a, A] = RAMP[i - 1], [b, B] = RAMP[i], k = (v - a) / (b - a);
+      return A.map((c, j) => Math.round(c + (B[j] - c) * k)).join(',');
+    }
+    return '255,255,255';
+  }
+  const LEVELS = 48;
+  const flameSprites = Array.from({ length: LEVELS }, (_, i) => sprite(48, (g, n) => {
+    const c = ramp(i / (LEVELS - 1)), grd = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    grd.addColorStop(0, `rgba(${c},1)`); grd.addColorStop(0.4, `rgba(${c},.5)`); grd.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = grd; g.fillRect(0, 0, n, n);
+  }));
+  // lumpy cloud puffs, lit from above; the same shapes are also made in flame orange for underlighting
+  function puffSprite(seed, tint) {
+    return sprite(96, (g, n) => {
+      const r = mulberry(seed);
+      for (let i = 0; i < 18; i++) {
+        const ang = r() * Math.PI * 2, d = r() * n * 0.2;
+        const x = n / 2 + Math.cos(ang) * d, y = n / 2 + Math.sin(ang) * d;
+        const rad = n * (0.13 + r() * 0.17), l = 0.55 + r() * 0.45;
+        const grd = g.createRadialGradient(x - rad * 0.25, y - rad * 0.35, 0, x, y, rad);
+        grd.addColorStop(0, `rgba(${tint.map(c => Math.round(c * l)).join(',')},.5)`);
+        grd.addColorStop(1, `rgba(${tint.map(c => Math.round(c * l * 0.55)).join(',')},0)`);
+        g.fillStyle = grd; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+      }
+    });
+  }
+  const PUFFS = 6;
+  const smokeSprites = Array.from({ length: PUFFS }, (_, i) => puffSprite(i + 1, [208, 208, 216]));
+  const litSprites = Array.from({ length: PUFFS }, (_, i) => puffSprite(i + 1, [255, 140, 56]));
+
+  const flame = [], smoke = [], sparks = [], puffs = [];
+  let nozzle = null;              // {x, y, power, diamonds} while the engine is lit
+  let lastNozzle = null, flameAcc = 0, smokeAcc = 0, groundAcc = 0;
+  // set by the return flight each frame:
+  const trails = [[], []];           // faint vapor trails off the fin tips: {x, y, a, age}
+  const TRAIL_LIFE = 0.9;
+  let heat = null;                   // reentry heating at the leading end: {x, y, dx, dy, k}
+  const gas = [];                    // cold-gas RCS thruster puffs
+  let jet = null;                    // a thruster firing right now: {x, y, dx, dy}
+  let ign = null;                    // a relight's flash at the nozzle: {age, life}
+  function vapor(i, x, y, a) { trails[i].push({ x, y, a, age: 0 }); }
+  function rcs(x, y, dx, dy, ivx, ivy, count = 8) {
+    for (let n = 0; n < count; n++) {
+      const sp = rand(110, 230), sd = rand(-0.22, 0.22);
+      gas.push({ x, y, vx: (dx - dy * sd) * sp + ivx, vy: (dy + dx * sd) * sp + ivy,
+                 age: -n * 0.01, life: rand(0.4, 0.7), s: rand(1, 2), k: (Math.random() * PUFFS) | 0 });
+    }
+  }
+  const PAD = () => innerHeight - 41;
+  const WIND = 7;                 // px/s drift for lingering smoke, near the ground
+  const EDDY = 15;                // px/s, strength of the slow eddies that stir lingering smoke
+  const SPREAD = 2.4;             // px/s, late turbulent spreading of a smoke puff
+  const smoothstep = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  // how big a smoke puff has grown, and how see-through it has become: the same smoke spread over
+  // a bigger area is thinner, so it thins out as it spreads and then fades away at the end
+  const smokeSize = q => q.s0 + q.grow * Math.sqrt(q.age) + SPREAD * q.age;
+  function smokeAlpha(q, s) {
+    const thin = Math.min(1, Math.pow((q.s0 + q.grow * 0.7) / s, 0.85));
+    return q.a * Math.min(q.age / 0.25, 1) * thin * (1 - smoothstep(0.45, 1, q.age / q.life));
+  }
+
+  function newSmoke(x, y, vx, vy, life, ox, big) {
+    return { x, y, vx, vy, age: 0, life, ox, s0: big ? rand(5, 8) : rand(3, 5.5), grow: big ? rand(11, 16) : rand(8, 12),
+             rot: rand(0, 6.283), vr: rand(-0.5, 0.5), k: (Math.random() * PUFFS) | 0,
+             a: big ? rand(0.16, 0.26) : rand(0.11, 0.18), b: big ? rand(18, 30) : rand(8, 14) };
+  }
+
+  function emit(dt) {
+    if (!nozzle) { lastNozzle = null; return; }
+    const { x, y, power } = nozzle;
+    const from = lastNozzle || { x, y };
+    lastNozzle = { x, y };
+    const onPad = PAD() - y < 40;
+    const travelled = Math.hypot(x - from.x, y - from.y);
+    const lifeMul = 1 / (1 + (nozzle.speed || 0) / 240);   // fast climb -> plume stays about a rocket-length long
+    const A = nozzle.ang ?? Math.PI / 2, dx = Math.cos(A), dy = Math.sin(A);   // exhaust direction
+    const ivx = nozzle.vx || 0, ivy = nozzle.vy || 0;   // exhaust leaves with the rocket's own velocity
+    // entry burn: firing into a supersonic oncoming airflow, the plume is stopped short, balloons
+    // out wide and gets swept back up around the rocket (supersonic retropropulsion)
+    const retro = nozzle.retro || 0, alt = nozzle.alt || 0, cone = 0.07 + 0.5 * retro + 0.1 * alt;
+    flameAcc += power * (nozzle.landing ? 1250 : 950) * (1 + 0.3 * retro) * dt;
+    smokeAcc += power * (onPad ? 170 : nozzle.landing ? 120 + 90 * retro : 70) * dt + travelled * 0.55;
+    // near the ground the plume slams into the pad and billows out both ways
+    {
+      const near = clamp(1 - (PAD() - y - 30) / 190, 0, 1);
+      groundAcc += power * near * (nozzle.landing ? 150 : 110) * dt;
+      for (; groundAcc >= 1; groundAcc--) {
+        if (smoke.length > 1300) { groundAcc = 0; break; }
+        const side = Math.random() < 0.5 ? -1 : 1;
+        smoke.push(newSmoke(x + rand(-8, 8), PAD() - rand(0, 8), side * rand(70, 220) * (0.5 + 0.5 * near),
+                            -rand(5, 45), rand(5.5, 9), x, true));
+      }
+    }
+    // spread new particles along the path travelled this frame so the trail has no gaps
+    for (; flameAcc >= 1; flameAcc--) {
+      if (flame.length > 1500) { flameAcc = 0; break; }
+      const k = Math.random(), sp = rand(380, 540) * (0.45 + 0.55 * power), ang = A + rand(-cone, cone);
+      const big = (nozzle.landing ? 1.25 : 1) * (1 + 0.45 * retro) * (1 + 0.3 * alt);
+      flame.push({ x: from.x + (x - from.x) * k + rand(-2.2, 2.2) * big, y: from.y + (y - from.y) * k,
+                   vx: Math.cos(ang) * sp * big + ivx, vy: Math.sin(ang) * sp * big + ivy, age: (1 - k) * dt,
+                   life: rand(0.14, 0.34) * (0.6 + 0.4 * power) * lifeMul * big, s: rand(2.4, 4) * big, ox: x,
+                   dr: 3.2 + 9 * retro });
+    }
+    for (; smokeAcc >= 1; smokeAcc--) {
+      if (smoke.length > 1300) { smokeAcc = 0; break; }
+      const k = Math.random();
+      const along = (onPad ? rand(140, 260) : rand(50, 130)) * (0.5 + 0.5 * power), lat = rand(-24, 24), off = rand(8, 16);
+      const q = newSmoke(from.x + (x - from.x) * k + rand(-3, 3) + dx * off, from.y + (y - from.y) * k + dy * off,
+                         dx * along - dy * lat + ivx * (0.7 - 0.45 * retro), dy * along + dx * lat + ivy * (0.7 - 0.45 * retro),
+                         onPad ? rand(5.5, 9) : rand(6, 10), x, onPad);
+      if (!onPad) { q.s0 = rand(4.5, 7); q.grow = rand(9, 13); }
+      if (retro) { q.dr = 1.5 + 3.5 * retro; q.a *= 1 + 0.4 * retro; }
+      smoke.push(q);
+    }
+  }
+
+  function sparkBurst(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const ang = Math.PI / 2 + rand(-1.1, 1.1), sp = rand(120, 340);
+      sparks.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, age: 0, life: rand(0.25, 0.6) });
+    }
+  }
+  function chuff(x, y, n = 26) { // the startup cloud when the engine lights (and dust on touchdown)
+    for (let i = 0; i < n; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      smoke.push(newSmoke(x + rand(-4, 4), PAD() - rand(0, 8), side * rand(40, 140), -rand(5, 40), rand(4.5, 8), x, true));
+    }
+  }
+
+  // a relight: the igniter's green flash and a cough of dark smoke before the flame steadies
+  function ignition(nz) {
+    if (!nz) return;
+    ign = { age: 0, life: 0.34 };
+    for (let i = 0; i < 7 && smoke.length < 1300; i++) {
+      const q = newSmoke(nz.x + rand(-3, 3), nz.y + rand(0, 8), (nz.vx || 0) * 0.5 + rand(-35, 35),
+                         (nz.vy || 0) * 0.5 + rand(20, 70), rand(2.5, 4.5), nz.x, false);
+      q.a *= 1.5; q.b = 4; smoke.push(q);
+    }
+  }
+  // shutdown: the last of the exhaust drifts off the nozzle
+  function engineOff(nz) {
+    for (let i = 0; i < 9 && smoke.length < 1300; i++) {
+      const q = newSmoke(nz.x + rand(-2, 2), nz.y + rand(0, 10), (nz.vx || 0) * 0.7 + rand(-25, 25),
+                         (nz.vy || 0) * 0.7 + rand(5, 45), rand(3, 5.5), nz.x, false);
+      q.s0 = rand(2.5, 4); q.grow = rand(7, 10); smoke.push(q);
+    }
+  }
+
+  function splash(q, G) {         // gas hitting the pad turns sideways
+    const sp = q.vy, side = Math.sign(q.x - q.ox + rand(-2, 2)) || 1;
+    q.y = G; q.vy = -sp * 0.1;
+    q.vx = side * sp * rand(0.6, 1.1) + q.vx * 0.3;
+  }
+
+  function stepPlume(dt, t) {
+    emit(dt);
+    const G = PAD();
+    for (let i = flame.length - 1; i >= 0; i--) {
+      const q = flame[i];
+      q.age += dt;
+      if (q.age > q.life) { flame.splice(i, 1); continue; }
+      const [cx, cy] = curl(q.x, q.y, t);
+      q.vx += cx * 520 * dt; q.vy += cy * 520 * dt;
+      const d = Math.exp(-(q.dr || 3.2) * dt); q.vx *= d; q.vy *= d;
+      q.vy -= 120 * dt;                                   // hot gas is buoyant
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.y > G && q.vy > 0) {
+        splash(q, G);
+        if (Math.random() < 0.05 && smoke.length < 1300)
+          smoke.push(newSmoke(q.x, G - rand(0, 6), q.vx * 0.5, -rand(10, 40), rand(5, 8), q.ox, true));
+      }
+    }
+    for (let i = smoke.length - 1; i >= 0; i--) {
+      const q = smoke[i];
+      q.age += dt;
+      if (q.age > q.life) { smoke.splice(i, 1); continue; }
+      // a puff's own momentum bleeds off and the air around it takes over: slow, large eddies (the
+      // same field for neighbouring puffs, so the cloud billows as one body instead of scattering),
+      // a breeze that gets stronger with height, and buoyancy that dies away as the hot gas mixes
+      // with cool air
+      const [cx, cy] = curl(q.x * 0.5, q.y * 0.5, t * 0.45);
+      const up = Math.max(0, G - q.y);
+      const ax = WIND * (1 + up / 260) * Math.min(q.age / 1.5, 1) + cx * EDDY;
+      const ay = cy * EDDY - q.b * Math.exp(-q.age / 2.2);
+      const r = 1 - Math.exp(-(q.dr || 1.5) * dt);
+      q.vx += (ax - q.vx) * r; q.vy += (ay - q.vy) * r;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      q.rot += q.vr * Math.exp(-q.age / 1.6) * dt;
+      if (q.y > G && q.vy > 0) splash(q, G);
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const q = sparks[i];
+      q.age += dt;
+      if (q.age > q.life) { sparks.splice(i, 1); continue; }
+      q.vy += 420 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.y > G) { q.y = G; q.vy *= -0.35; q.vx *= 0.7; }
+    }
+    for (const tr of trails) {                 // vapor drifts and spreads in the turbulence
+      while (tr.length && tr[0].age > TRAIL_LIFE) tr.shift();
+      for (const q of tr) {
+        q.age += dt;
+        const [cx, cy] = curl(q.x, q.y, t), m = Math.min(q.age * 1.5, 1) * dt;
+        q.x += (cx * 5 + WIND * 0.6) * m; q.y += cy * 5 * m;
+      }
+    }
+    for (let i = gas.length - 1; i >= 0; i--) {
+      const q = gas[i];
+      q.age += dt;
+      if (q.age > q.life) { gas.splice(i, 1); continue; }
+      if (q.age < 0) continue;
+      const d = Math.exp(-6 * dt); q.vx *= d; q.vy *= d;
+      q.x += q.vx * dt; q.y += q.vy * dt;
+    }
+    if (ign && (ign.age += dt) > ign.life) ign = null;
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const q = puffs[i];
+      q.age += dt;
+      if (q.age > q.life) { puffs.splice(i, 1); continue; }
+      q.x += q.vx * dt; q.y += q.vy * dt;
+    }
+  }
+
+  function drawPlume(t) {
+    const flick = nozzle ? nozzle.power * (0.86 + 0.14 * Math.sin(t * 47) * Math.sin(t * 29)) : 0;
+
+    // warm light thrown on the scene
+    if (nozzle) {
+      const { x, y } = nozzle, R = 170;
+      ctx.globalCompositeOperation = 'lighter';
+      const grd = ctx.createRadialGradient(x, y + 14, 0, x, y + 14, R);
+      grd.addColorStop(0, `rgba(255,150,60,${0.2 * flick})`); grd.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = grd; ctx.fillRect(x - R, y + 14 - R, 2 * R, 2 * R);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // smoke (and RCS gas), underlit by the flame, drawn on the low-res layer
+    if (smoke.length || gas.length || trails[0].length || trails[1].length) {
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      sctx.clearRect(0, 0, smokeLayer.width, smokeLayer.height);
+      for (const q of smoke) {
+        const s = smokeSize(q), alpha = smokeAlpha(q, s);
+        if (alpha < 0.004) continue;
+        const c = Math.cos(q.rot), sn = Math.sin(q.rot);
+        sctx.setTransform(SR * c, SR * sn, -SR * sn, SR * c, SR * q.x, SR * q.y);
+        sctx.globalAlpha = alpha;
+        sctx.drawImage(smokeSprites[q.k], -s, -s, 2 * s, 2 * s);
+        if (nozzle) {
+          const lit = flick * Math.max(0, 1 - Math.hypot(q.x - nozzle.x, q.y - nozzle.y - 24) / 120);
+          if (lit > 0.02) {
+            sctx.globalCompositeOperation = 'lighter';
+            sctx.globalAlpha = Math.min(1, alpha * lit * 1.8);
+            sctx.drawImage(litSprites[q.k], -s, -s, 2 * s, 2 * s);
+            sctx.globalCompositeOperation = 'source-over';
+          }
+        }
+      }
+      // vapor trails: soft wisps, drawn in short bands so the strokes never overlap into beads;
+      // they fade in just behind the fins, widen and fade out as they drift
+      sctx.setTransform(SR, 0, 0, SR, 0, 0);
+      sctx.lineCap = 'butt'; sctx.lineJoin = 'round'; sctx.strokeStyle = '#dfe6f5';
+      for (const tr of trails) {
+        for (let i = 0; i + 1 < tr.length; i += 5) {
+          const j = Math.min(i + 5, tr.length - 1), p = tr[i], q = tr[j];
+          const life = Math.min(1, (p.age + q.age) / (2 * TRAIL_LIFE));
+          const al = Math.min(p.a, q.a) * (1 - life) * (1 - life) * Math.min(1, q.age / 0.08) * 0.2;
+          if (al < 0.006) continue;
+          sctx.globalAlpha = al;
+          sctx.lineWidth = 1 + 3 * life;
+          sctx.beginPath(); sctx.moveTo(p.x, p.y);
+          for (let k = i + 1; k <= j; k++) sctx.lineTo(tr[k].x, tr[k].y);
+          sctx.stroke();
+        }
+      }
+      for (const q of gas) {
+        if (q.age < 0) continue;
+        const life = q.age / q.life, s = q.s + 16 * Math.sqrt(q.age);
+        sctx.setTransform(SR, 0, 0, SR, SR * q.x, SR * q.y);
+        sctx.globalAlpha = 0.55 * (1 - life) * (1 - life);
+        sctx.drawImage(smokeSprites[q.k], -s, -s, 2 * s, 2 * s);
+      }
+      sctx.globalAlpha = 1;
+      ctx.globalAlpha = 1;
+      ctx.drawImage(smokeLayer, 0, 0, W, H);
+    }
+
+    // reentry heating: air rammed against the leading end glows; the hot shock layer sits just
+    // ahead of it, flattened across the flow
+    if (heat && heat.k > 0.01) {
+      const { x, y, dx, dy } = heat, k = heat.k * (0.88 + 0.12 * Math.sin(t * 37) * Math.sin(t * 23));
+      ctx.globalCompositeOperation = 'lighter';
+      const R = 18 + 10 * k;
+      let g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, `rgba(255,170,120,${0.32 * k})`);
+      g.addColorStop(0.4, `rgba(255,100,60,${0.12 * k})`);
+      g.addColorStop(1, 'rgba(255,80,60,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
+      ctx.setTransform(dpr * dx, dpr * dy, -dpr * dy * 2.2, dpr * dx * 2.2, dpr * (x + dx * 4), dpr * (y + dy * 4));
+      g = ctx.createRadialGradient(0, 0, 0, 0, 0, 7);
+      g.addColorStop(0, `rgba(255,215,185,${0.42 * k})`);
+      g.addColorStop(0.5, `rgba(255,140,95,${0.16 * k})`);
+      g.addColorStop(1, 'rgba(255,110,80,0)');
+      ctx.fillStyle = g; ctx.fillRect(-7, -7, 14, 14);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // flame: additive, each blob stretched along its velocity
+    ctx.globalCompositeOperation = 'lighter';
+    for (const q of flame) {
+      const h = 1 - q.age / q.life;
+      const T = Math.pow(h, 0.9) * (0.55 + 0.45 * (nozzle ? nozzle.power : 0.6));
+      const sp = Math.hypot(q.vx, q.vy) || 1, stretch = 1 + Math.min(sp / 150, 2.6);
+      const s = q.s + (1 - h) * 7;
+      ctx.setTransform(dpr * q.vx / sp, dpr * q.vy / sp, -dpr * q.vy / sp, dpr * q.vx / sp, dpr * q.x, dpr * q.y);
+      ctx.globalAlpha = 0.42 * Math.sqrt(h);
+      ctx.drawImage(flameSprites[Math.round(T * (LEVELS - 1))], -s * stretch, -s, 2 * s * stretch, 2 * s);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // a thruster firing: a short, bright cold-gas jet
+    ctx.globalAlpha = 1;
+    if (jet) {
+      const { x, y, dx, dy } = jet, f = 0.8 + 0.2 * Math.sin(t * 90);
+      ctx.setTransform(dpr * dx, dpr * dy, -dpr * dy, dpr * dx, dpr * x, dpr * y);
+      const g = ctx.createLinearGradient(0, 0, 14, 0);
+      g.addColorStop(0, `rgba(245,250,255,${0.95 * f})`); g.addColorStop(0.35, `rgba(225,236,255,${0.45 * f})`); g.addColorStop(1, 'rgba(220,232,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(0, -0.9); ctx.lineTo(14 * f, -3.2); ctx.lineTo(14 * f, 3.2); ctx.lineTo(0, 0.9); ctx.closePath(); ctx.fill();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    // the igniter's green flash (TEA-TEB) as an engine relights
+    if (ign && nozzle) {
+      const k = 1 - ign.age / ign.life, R = 16 + 10 * (1 - k);
+      const g = ctx.createRadialGradient(nozzle.x, nozzle.y + 4, 0, nozzle.x, nozzle.y + 4, R);
+      g.addColorStop(0, `rgba(150,255,140,${0.55 * k * k})`); g.addColorStop(1, 'rgba(80,255,120,0)');
+      ctx.fillStyle = g; ctx.fillRect(nozzle.x - R, nozzle.y + 4 - R, 2 * R, 2 * R);
+    }
+
+    if (nozzle) {
+      const { x, y, power } = nozzle;
+      const th = (nozzle.ang ?? Math.PI / 2) - Math.PI / 2, rc = Math.cos(th), rs = Math.sin(th);
+      ctx.setTransform(dpr * rc, dpr * rs, -dpr * rs, dpr * rc, dpr * x, dpr * y);
+      // white-hot jet core
+      const L = (20 + 12 * power) * (0.92 + 0.08 * Math.sin(t * 53)), w = 3.3;
+      for (const [wm, al] of [[2.8, 0.08], [1.7, 0.22], [1, 0.85]]) {
+        const tip = L * (0.75 + wm * 0.22);
+        const grd = ctx.createLinearGradient(0, 0, 0, tip);
+        grd.addColorStop(0, `rgba(255,255,255,${al * power})`);
+        grd.addColorStop(0.4, `rgba(255,236,190,${al * 0.75 * power})`);
+        grd.addColorStop(1, 'rgba(255,160,70,0)');
+        ctx.globalAlpha = 1; ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.moveTo(-w * wm, 0);
+        ctx.quadraticCurveTo(-w * wm * 0.9, L * 0.5, 0, tip);
+        ctx.quadraticCurveTo(w * wm * 0.9, L * 0.5, w * wm, 0);
+        ctx.closePath(); ctx.fill();
+      }
+      // shock diamonds
+      if (nozzle.diamonds) {
+        for (let k = 0; k < 4; k++) {
+          const cy = 6 + k * 6.5, hw = 2.2 - k * 0.35, hh = 2.9 - k * 0.35;
+          const al = (0.95 - k * 0.2) * power * (0.8 + 0.2 * Math.sin(t * 71 + k * 1.7));
+          ctx.globalAlpha = al * 0.55;
+          ctx.drawImage(flameSprites[LEVELS - 6], -hw * 3, cy - hh * 2.4, hw * 6, hh * 4.8);
+          ctx.globalAlpha = al; ctx.fillStyle = '#fffdf5';
+          ctx.beginPath(); ctx.moveTo(0, cy - hh); ctx.lineTo(hw, cy); ctx.lineTo(0, cy + hh); ctx.lineTo(-hw, cy); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // glow where the jet hits the pad
+      const near = Math.max(0, 1 - (PAD() - y) / 150);
+      if (near > 0) {
+        ctx.globalAlpha = 0.55 * flick * near;
+        ctx.drawImage(flameSprites[Math.round(0.62 * (LEVELS - 1))], x - 75, PAD() - 10, 150, 20);
+      }
+    }
+
+    // igniter sparks
+    ctx.lineCap = 'round'; ctx.lineWidth = 1.1;
+    for (const q of sparks) {
+      ctx.globalAlpha = 1 - q.age / q.life;
+      ctx.strokeStyle = '#ffd27a';
+      ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 0.018, q.y - q.vy * 0.018); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
+    // little square puffs when the astronaut goes through the hatch
+    for (const q of puffs) {
+      ctx.fillStyle = `rgba(${q.c || '236,236,236'},${1 - q.age / q.life})`;
+      ctx.fillRect(Math.round(q.x), Math.round(q.y), 2, 2);
+    }
+  }
+
+  function puff(x, y) {
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2;
+      puffs.push({ x, y, vx: Math.cos(ang) * rand(25, 45), vy: Math.sin(ang) * rand(25, 45), age: 0, life: rand(0.25, 0.45) });
+    }
+  }
+
+  // ---------- rocket ----------
+  const rocket = document.getElementById('rocket');
+  const main = document.querySelector('main');
+  let flying = false, boarding = false;
+  const GRAV = 520, TMAX = 3 * GRAV;          // px/s²
+  const NOZ = 22.3;                            // engine sits this far below the rocket's center
+
+  // x: px right of the pad, h: px above the pad, th: tilt in radians (nose right is positive)
+  function setPose(x, h, th) {
+    rocket.style.transform = x || h || th ? `translate(${x}px, ${-h}px) rotate(${th}rad)` : '';
+  }
+  function nozzleAt(x, h, th, power, extra) {
+    const cx = innerWidth / 2 + x, cy = innerHeight - 66 - h;
+    return Object.assign({ x: cx - NOZ * Math.sin(th), y: cy + NOZ * Math.cos(th), power,
+                           ang: Math.PI / 2 + th, diamonds: power > 0.85, speed: 0 }, extra);
+  }
+
+  // tower: chopstick arms on a carriage that rides up and down the tower. They catch the rocket
+  // just under its nose (like the catch pins on a booster), then lower it onto the pad.
+  const ARM_TOP = 30;                          // carriage height while waiting (tower drawing units; pad at 140)
+  const ARM_LOW = 140 - 47.7;                  // carriage height with the rocket sitting on the pad
+  const CATCH_H = ARM_LOW - ARM_TOP;           // rocket height above the pad when the arms grab it
+  const armEls = [document.getElementById('arm'), document.getElementById('arm-front')];
+  const carEls = [document.getElementById('carriage'), document.getElementById('carriage-front')];
+  {
+    let d = '';
+    for (let y = 20; y < 140; y += 12) d += `M30 ${y} L46 ${y + 12} M46 ${y} L30 ${y + 12} M30 ${y} H46 `;
+    document.querySelector('#tower .brace').setAttribute('d', d);
+  }
+  const tower = { ang: 80, angT: 80, av: 0, cy: ARM_TOP, cyT: ARM_TOP, cv: 0, vmax: 30 };
+  function updateTower(dt) {
+    // arms and carriage move like heavy machinery: ease in, ease out, no overshoot
+    const aw = clamp((tower.angT - tower.ang) * 3.5, -140, 140);
+    tower.av += clamp(aw - tower.av, -500 * dt, 500 * dt);
+    tower.ang += tower.av * dt;
+    const cw = clamp((tower.cyT - tower.cy) * 1.3, -tower.vmax, tower.vmax);
+    tower.cv += clamp(cw - tower.cv, -45 * dt, 45 * dt);
+    tower.cy += tower.cv * dt;
+    if (Math.abs(tower.cyT - tower.cy) < 0.3 && Math.abs(tower.cv) < 1) { tower.cy = tower.cyT; tower.cv = 0; }
+    for (const el of armEls) el.setAttribute('transform', `rotate(${tower.ang.toFixed(2)} 30 0)`);
+    for (const el of carEls) el.setAttribute('transform', `translate(0 ${tower.cy.toFixed(2)})`);
+  }
+
+  function launch(crewed) {
+    if (flying) return;
+    flying = true;
+    boarding = false;
+    rocket.classList.remove('idle');
+    const load = crewed ? loadCargo() : null;   // an order that's waiting goes up with him
+    // with an order aboard or waiting, the round trip skips the slow parts so nobody's kept waiting
+    const rush = () => !!load || queue.length > 0;
+
+    const landed = () => {
+      setPose(0, 0, 0);
+      rocket.classList.remove('firing');
+      rocket.classList.add('idle', 'legs-out');
+      flying = false;
+      if (crewed) arrived(load);
+    };
+
+    if (reduce) {
+      rocket.animate([{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: 1600 }).onfinish = landed;
+      return;
+    }
+
+    rocket.classList.add('firing');
+    const start = clock();
+    if (load) liftedOff(load, start);
+    const IGNITE = 1.8;   // seconds on the pad: sputter, build to full thrust, rumble
+    // once clear of the tower it pitches over a few degrees, usually away from the tower
+    const lean = (Math.random() < 0.7 ? -1 : 1) * rand(0.035, 0.07);
+    let chuffed = false, prev = start, h = 0, v = 0, x = 0, vx = 0, th = 0, om = 0;
+    const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+
+    (function fly(now) {
+      const t = (now - start) / 1000, dt = clamp((now - prev) / 1000, 0, 1 / 30);
+      prev = Math.max(prev, now);
+      let power, shake;
+      if (t < IGNITE) {
+        // a couple of sputters, then thrust builds
+        const sputter = t < 0.35 ? (Math.random() < 0.35 ? rand(0.25, 0.5) : 0.05) : 0;
+        power = Math.max(sputter, smooth(0.35, 1.3, t)) * rand(0.88, 1);
+        shake = 0.3 + 2.2 * power;
+      } else {
+        const f = t - IGNITE;
+        power = rand(0.93, 1);
+        // released from the clamps it barely out-pushes its own weight, then speeds up harder
+        // and harder as it burns off propellant
+        const acc = Math.min(130 + 460 * f, 1200) * smooth(0, 0.3, f);
+        const cmd = lean * smooth(150, 480, h);
+        om += (16 * (cmd - th) - 7.2 * om) * dt; th += om * dt;
+        v += acc * Math.cos(th) * dt; vx += acc * Math.sin(th) * dt;
+        h += v * dt; x += vx * dt;
+        shake = 2.5 * Math.max(0, 1 - f * 1.1);
+        if (f > 0.35) rocket.classList.remove('legs-out');
+      }
+      const jx = x + (Math.random() - 0.5) * shake;
+      setPose(jx, h + (Math.random() - 0.5) * shake * 0.5, th);
+      main.style.transform = shake > 0.5 ? `translate(${(Math.random() - 0.5) * shake * 0.25}px, ${(Math.random() - 0.5) * shake * 0.25}px)` : '';
+
+      nozzle = nozzleAt(jx, h, th, power, { speed: v, alt: clamp(h / innerHeight, 0, 1) });
+      if (t < 0.5 && Math.random() < 0.6) sparkBurst(nozzle.x, nozzle.y + 2, 3);
+      if (!chuffed && t > 0.32) { chuffed = true; chuff(nozzle.x, nozzle.y); ign = { age: 0, life: 0.4 }; }
+
+      if (innerHeight - 28 - h > -40) return frame(fly);   // still on screen
+
+      // gone: engine off, then fly it back
+      nozzle = null;
+      main.style.transform = '';
+      rocket.classList.remove('firing');
+      later(() => { reappeared(load); reenter(landed, rush); }, rush() ? rand(250, 500) : rand(1200, 2400));
+    })(start);
+  }
+
+  /* <flight-model> */
+  // The return, modeled on real booster recoveries. The whole descent is planned the moment the
+  // rocket reappears, so it comes in as one smooth motion:
+  //  - height: free fall with drag (sometimes a burn partway down), then ONE landing burn that
+  //    follows a speed-vs-height profile. Speed only ever shrinks toward a slow final settle, and
+  //    the rocket only ever goes down.
+  //  - sideways: nothing pushes it sideways but air drag and its own engine. While it falls it
+  //    points engine-first along its path; when the landing burn lights, the thrust is aimed
+  //    against its motion and then tips back upright, so the sideways speed runs out exactly as
+  //    it arrives over the tower. One curve, no reversals.
+  // A "pilot" flies that plan like a real vehicle: the body has to rotate to aim the engine (so
+  // it lags, swings and settles), a relit engine sputters for a moment and gimbals to steer, and
+  // the small thrusters up top fire to turn it while the engine is off.
+  const TS = 0.8;                                    // time scale: < 1 slows the whole return down
+  const ease = u => u * u * (3 - 2 * u);
+  // every plan must brake cleanly on its own; on an awkward screen shape a few won't, so roll again
+  function planReturn(W, H, force) {
+    let best = null;
+    for (let i = 0; i < 6; i++) {
+      const P = planOnce(W, H, force);
+      if (!best || Math.abs(P.ve) < Math.abs(best.ve)) best = P;
+      if (Math.abs(P.ve) < 2) break;
+    }
+    return best;
+  }
+  function planOnce(W, H, force) {
+    const G = 320 * TS * TS, TM = 3 * G, DT = 1 / 240;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const roll = Math.random();
+    const pattern = force || (roll < 0.27 ? 'glide' : roll < 0.52 ? 'divert' : roll < 0.74 ? 'arc' : 'bellyflop');
+    const belly = pattern === 'bellyflop', divert = pattern === 'divert';
+
+    // ---- entry conditions ----
+    let h0 = H + 50, VT = rand(290, 370) * TS, VT2, vh0, x0, burn1 = null;
+    let A = rand(170, 250) * TS * TS;                // landing-burn deceleration
+    const L = rand(25, 45);                          // softness: how gradually it eases into the arms
+    const VC = rand(6, 10);                          // speed it settles into the arms at, px/s
+    if (pattern === 'glide') {                       // thrown in toward the tower, a long slanted fall
+      x0 = side * Math.min(rand(0.15, 0.32) * W, rand(0.3, 0.55) * H);
+    } else if (divert) {                             // falls well off to the side, relights to cross over
+      x0 = side * Math.min(rand(0.17, 0.28) * W, rand(0.3, 0.42) * H); VT = rand(220, 260) * TS;
+    } else if (pattern === 'arc') {                  // comes back in from the side, arcing down
+      x0 = side * (W / 2 + 40); h0 = H * rand(0.72, 0.95);
+      if (W / 2 > 0.95 * H) { x0 = side * rand(0.6, 0.8) * H; h0 = H + 50; }   // wide, short window: in over the top
+    } else {                                         // Starship-style: belly first, flip, burn
+      x0 = side * Math.min(rand(0.13, 0.24) * W, rand(0.25, 0.4) * H);   // belly first it glides a long way sideways
+      VT = rand(150, 200) * TS; A = rand(120, 170) * TS * TS;
+    }
+    VT2 = belly ? rand(330, 380) * TS : VT;
+    vh0 = pattern === 'arc' ? -rand(50, 130) * TS : -VT * rand(0.8, 1);
+    if (pattern === 'glide' && Math.random() < 0.45) {
+      // comes in hot, entry burn near the top of the screen, then falls slower in thicker air
+      VT = rand(440, 520) * TS; vh0 = -VT * rand(0.9, 1); VT2 = rand(280, 330) * TS;
+      burn1 = { kind: 'entry', at: h0 - rand(30, 110), E: rand(380, 480) * TS * TS, dur: rand(0.35, 0.5) / TS, up: 0.12, dn: 0.12 };
+    }
+    if (divert) {
+      // a relight high up with the rocket tipped toward the tower: it pushes it over and slows the
+      // fall, then it coasts across in a long arc
+      burn1 = { kind: 'divert', at: h0 - rand(0.12, 0.17) * H, E: G * rand(0.85, 1.05), dur: rand(0.85, 1) / TS, up: 0.25, dn: 0.15 };
+    }
+    const kd1 = G / (VT * VT), kd2 = G / (VT2 * VT2);   // drag so terminal speed is VT (VT2 after a burn)
+
+    // ---- coast (free fall + optional burn), simulated ahead of time ----
+    const coast = [];                                // {h, vh, tv (vertical thrust), burn}
+    {
+      let h = h0, vh = vh0, eT = -1, kd = kd1;
+      while (h > CATCH_H && coast.length < 6000) {
+        let ah = -G + kd * vh * vh, tv = 0, burn = 0;
+        if (burn1) {
+          if (eT < 0 && h <= burn1.at) { eT = 0; burn1.t0 = coast.length * DT; }
+          if (eT >= 0 && eT <= burn1.dur) {
+            const w = ease(Math.min(1, eT / burn1.up, (burn1.dur - eT) / burn1.dn));
+            tv = burn1.E * w; ah += tv; burn = w;
+            eT += DT;
+            if (eT > burn1.dur) { kd = kd2; burn1.t1 = coast.length * DT; }
+          }
+        }
+        coast.push({ h, vh, tv, burn });
+        vh = Math.min(vh + ah * DT, -60 * TS);       // always falling
+        h += vh * DT;
+      }
+    }
+    const coastSpeedAt = hp => {                     // coast speed when passing height hp above the catch
+      for (const c of coast) if (c.h - CATCH_H <= hp) return -c.vh;
+      return -coast[coast.length - 1].vh;
+    };
+
+    // ---- landing burn: speed profile v(hp), lit where it meets the falling rocket ----
+    // deceleration a(hp) = A * (1 - e^(-hp/L)) * S(hp): fades to zero at the arms (soft settle)
+    // and ramps up from zero at ignition (engine throttling up). v² = VC² + 2∫a.
+    const Dr = belly ? 0.8 * VT : clamp(0.4 * VT2, 50, 140);
+    let Hi = 0, vsq = null;
+    const decel = (hp, hi) => A * (1 - Math.exp(-hp / L)) * (hp > hi - Dr ? ease((hi - hp) / Dr) : 1);
+    const profile = hi => {
+      const n = Math.ceil(hi / 0.5) + 1, v2 = new Float64Array(n);
+      v2[0] = VC * VC;
+      for (let i = 1; i < n; i++) v2[i] = v2[i - 1] + 2 * decel((i - 0.5) * 0.5, hi) * 0.5;
+      return v2;
+    };
+    const hpTop = h0 - CATCH_H;
+    for (let tries = 0; tries < 8; tries++) {
+      let lo = 5, hi = hpTop - 2;
+      const f = x => { const v2 = profile(x); return Math.sqrt(v2[v2.length - 1]) - coastSpeedAt(x); };
+      if (f(hi) < 0) { A = Math.min(A * 1.2, TM * 0.85 - G); continue; }   // short screen: brake harder
+      for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; }
+      Hi = hi; vsq = profile(Hi); break;
+    }
+    if (!vsq) { Hi = hpTop - 2; vsq = profile(Hi); }
+    const vAt = hp => { const i = clamp(hp / 0.5, 0, vsq.length - 1), j = Math.floor(i), f = i - j;
+                        return Math.sqrt(vsq[j] + (vsq[Math.min(j + 1, vsq.length - 1)] - vsq[j]) * f); };
+
+    // ---- stitch the timeline: coast until the burn lights, then ride the profile down ----
+    const tl = [];                                   // per DT: {h, vh, tv, burn}
+    for (const c of coast) { if (c.h - CATCH_H <= Hi) break; tl.push(c); }
+    const tIgn = tl.length * DT;
+    {
+      let hp = Hi;
+      while (hp > 0 && tl.length < 12000) {
+        const v = vAt(hp), a = decel(hp, Hi);
+        tl.push({ h: CATCH_H + hp, vh: -v, tv: Math.max(0, a + G - kd2 * v * v), burn: 1 });
+        hp -= v * DT;
+      }
+    }
+    const tCatch = tl.length * DT;
+    if (divert && (burn1.t1 == null || tIgn - burn1.t1 < 0.9)) return planOnce(W, H, 'glide');   // no room: glide in
+
+    // ---- sideways ----
+    // lined up over the tower well before the arms close (from the tower's side, high enough to
+    // clear the tower first)
+    const hAlign = CATCH_H + (x0 > 0 ? rand(95, 140) : rand(25, 110));
+    let tAl = tCatch - 1.4;
+    for (let i = 0; i < tl.length; i++) if (tl[i].h <= hAlign) { tAl = Math.min(i * DT, tAl); break; }
+    tAl = clamp(tAl, Math.min(tIgn + 1.2, tCatch - 1.2), tCatch - 1.2);
+    const dir = -Math.sign(x0), sb = Math.sign(x0) || 1;
+    // sideways drag, partly offset by lift from flying a little nose-high (that's what lets it glide)
+    const latDrag = pattern === 'arc' ? rand(0.3, 0.45) : belly ? rand(0.5, 0.7) : rand(0.45, 0.6);
+    const nB = Math.round(tIgn / DT), nA = Math.max(nB + 2, Math.round(tAl / DT));
+    const kdAt = i => (i >= nB || (burn1 && burn1.t1 != null && i * DT > burn1.t1) ? kd2 : kd1);
+    // samples up to the moment it's lined up; the last one (all zeros) is "over the tower, upright"
+    const xs = new Float64Array(nA + 1), vs = new Float64Array(nA + 1), as = new Float64Array(nA + 1), ps = new Float64Array(nA + 1);
+    // u: how hard it's thrown in (or, for a divert, how far it tips for the burn).
+    // b: how much harder (or softer) than "straight back" the landing burn leans into the braking.
+    // The thrust's sideways part is the vertical thrust times tan(tilt): it can only push sideways
+    // as much as it's tilted and as hard as the engine is burning.
+    function simLat(u, b, rec, st = 1) {
+      let x = x0, vx = divert ? 0 : dir * u, phiB = null;
+      const dt = DT * st;
+      for (let i = 0; i < nA; i += st) {
+        const c = tl[i];
+        let phi;
+        if (i < nB) phi = divert && c.tv > 0 ? dir * u : Math.atan2(-vx, -c.vh);   // engine-first (an entry burn fires straight back)
+        else {
+          if (phiB === null) phiB = clamp(Math.atan2(-vx, -c.vh), -0.9, 0.9);   // the burn lights pointing against its motion,
+          const s = (i - nB) / (nA - nB), bump = 16 * s * s * (1 - s) * (1 - s);  // leans into the braking,
+          phi = clamp(phiB * (1 - ease(s)) + sb * b * bump, -0.9, 0.9);           // and tips back upright
+        }
+        const ax = c.tv * Math.tan(phi) - latDrag * kdAt(i) * Math.hypot(vx, c.vh) * vx;
+        if (rec) { xs[i] = x; vs[i] = vx; as[i] = ax; ps[i] = phi; }
+        x += vx * dt + 0.5 * ax * dt * dt; vx += ax * dt;
+      }
+      return [x, vx];
+    }
+    const solveB = u => {                            // brakes so the sideways speed runs out right at the tower
+      let lo = -0.5, hi = 0.9;
+      for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (simLat(u, m, false, 3)[1] * dir > 0) lo = m; else hi = m; }
+      return (lo + hi) / 2;
+    };
+    let lo = 0, hi = divert ? 0.8 : 900;
+    for (let k = 0; k < 20; k++) {                   // thrown just hard enough to end up over the tower
+      const m = (lo + hi) / 2;
+      if (simLat(m, solveB(m), false, 3)[0] * sb > 0) lo = m; else hi = m;
+    }
+    const u = lo, b = solveB(u);
+    const [xe, ve] = simLat(u, b, true);
+    // what the solve couldn't hit exactly: where it starts is off screen (shift it), and a sliver
+    // of leftover speed is blended out over the burn
+    const span = (nA - nB) * DT;
+    for (let i = 0; i < nA; i++) {
+      xs[i] -= xe;
+      if (i >= nB) {
+        const s = (i - nB) / (nA - nB);
+        xs[i] -= ve * span * (s * s * s - s * s);
+        vs[i] -= ve * (3 * s * s - 2 * s);
+      }
+    }
+    const lat = t => {                               // -> [x, vx, ax, tilt the plan needs]
+      if (t >= nA * DT) return [0, 0, 0, 0];
+      const i = Math.max(0, t / DT), j = Math.min(Math.floor(i), nA - 1), f = i - j;
+      return [xs[j] + (xs[j + 1] - xs[j]) * f, vs[j] + (vs[j + 1] - vs[j]) * f,
+              as[j] + (as[j + 1] - as[j]) * f, ps[j] + (ps[j + 1] - ps[j]) * f];
+    };
+    const tFlip = tIgn - 0.8 / TS;                    // bellyflop: flip just before the burn lights
+    return { pattern, belly, sb, x0: x0 - xe, h0, G, TM, DT, tl, lat, tIgn, tAl, tCatch, tFlip, burn1, u, b, xe, ve };
+  }
+
+  // Flies a plan like a real vehicle. Returns step(t, dt) -> pose, engine and thrusters.
+  function makePilot(P) {
+    const { tl, DT, lat, tIgn, tFlip, belly, sb, burn1, TM } = P;
+    let th = null, om = 0, thr = 0, lit = false, litT = 9;
+    const S = {};
+    return function step(t, dt) {
+      const i = clamp(t / DT, 0, tl.length - 1), j = Math.floor(i), f = i - j;
+      const p = tl[j], q = tl[Math.min(j + 1, tl.length - 1)];
+      const h = p.h + (q.h - p.h) * f, vh = p.vh + (q.vh - p.vh) * f;
+      const tv = p.tv + (q.tv - p.tv) * f, burn = p.burn + (q.burn - p.burn) * f;
+      const [x, vx, , phi] = lat(t);
+      // the attitude the plan needs, a little ahead to make up for how long the body takes to turn
+      // (the thrusters up top turn it gently; the engine's gimbal turns it far more firmly)
+      let cmd = lat(t + 0.3)[3], wn = 3, zeta = 0.85;
+      const dv = burn1 && burn1.kind === 'divert' ? burn1 : null;
+      if (dv && t < dv.t0)                           // turns to the burn attitude before lighting
+        cmd += (lat(dv.t0 + 0.1)[3] - cmd) * smoothstep(dv.t0 - 1.5, dv.t0 - 0.2, t);
+      if (dv && t >= dv.t0 && t <= dv.t1) { cmd = lat(t)[3]; wn = 4; }   // holds it through the burn
+      const flipping = belly && t >= tFlip - 0.05 && t < tFlip + 1.9;
+      if (belly && t < tIgn) cmd = t < tFlip ? sb * Math.PI / 2 + 0.05 * noise(t * 0.8, 2.2) : lat(tIgn + 0.1)[3];
+      if (t >= tIgn && lit) wn = 5.5;
+      if (flipping) { wn = 3.6; zeta = 0.6; }        // swings a touch past, then settles
+      cmd += 0.018 * noise(t * 0.7, 5.5) * (tv > 0 ? 0.4 : 1);
+      if (lit && litT < 1.5) cmd += 0.02 * Math.exp(-litT / 0.45) * Math.sin(litT * 11);   // gimbal hunting after a relight
+      if (th === null) th = cmd;
+      const alpha = wn * wn * (cmd - th) - 2 * zeta * wn * om;
+      om += alpha * dt; th += om * dt;
+
+      // throttle: whatever the plan needs along the thrust line
+      let target = tv > 0 ? clamp(tv / (TM * Math.cos(phi)), 0, 1) : 0;
+      if (belly && t >= tFlip && t < tIgn + 0.4) target = Math.max(target, 0.36 * smoothstep(tFlip, tFlip + 0.25, t));
+      thr += (target - thr) * (1 - Math.exp(-dt / (target > thr ? 0.1 : 0.05)));   // spools up, cuts off quicker
+      const nowLit = thr > 0.025;
+      S.ignited = nowLit && !lit; S.cutoff = !nowLit && lit;
+      if (S.ignited) litT = 0;
+      lit = nowLit; litT += dt;
+      // how fierce the flame looks (a landing burn is full blast even part-throttled), and a relit
+      // engine coughs for a moment before the flame steadies
+      let power = Math.min(1, thr * 2.3);
+      if (lit && litT < 0.5 && Math.random() < 0.55 * (1 - litT / 0.5)) power *= rand(0.1, 0.5);
+      return Object.assign(S, {
+        x, h, vx, vh, th, alpha, thr, power, lit, flipping,
+        // the nozzle swings to make the turning force
+        gimbal: lit ? clamp(-alpha * 0.012, -0.2, 0.2) : 0,
+        retro: t < tIgn && burn1 && burn1.kind === 'entry' ? burn : 0,
+        // with the engine off (and to help the flip) the thrusters up top do the turning
+        rcs: (!lit || flipping) && Math.abs(alpha) > 1 ? (alpha > 0 ? -1 : 1) : 0,
+      });
+    };
+  }
+  /* </flight-model> */
+
+  function reenter(done, rush = () => false) {
+    const P = planReturn(innerWidth, innerHeight);
+    const pilot = makePilot(P);
+    const { tCatch, belly, tFlip } = P;
+
+    rocket.classList.remove('legs-out');
+    tower.angT = 80; tower.cyT = ARM_TOP; tower.vmax = 30;
+    let t = 0, th = 0, phase = 'fly', thrNow = 0, after = 0, prev = clock(), s = null;
+    let rcsT = rand(0.3, 0.8), jetT = 0, jetSide = 0, lowerFrom = 0, lowerT = 0, lowerDur = 3;
+
+    const home = () => {
+      nozzle = null; heat = null; jet = null; tower.angT = 80; tower.cyT = ARM_TOP; tower.vmax = 36;
+      rocket.classList.remove('firing'); setPose(0, 0, 0);
+      done();
+    };
+    (function step(now) {
+      try { return fly(now); } catch (err) { console.error(err); home(); }
+    })(prev);
+    function fly(now) {
+      // a frame's timestamp can be slightly older than when the return started: never step backwards
+      const dt = clamp((now - prev) / 1000, 0, 1 / 30); prev = Math.max(prev, now);
+      t += dt;
+      let x, h, power = 0, gimbal = 0, pose;
+
+      if (phase === 'fly') {
+        s = pilot(t, dt);
+        x = s.x; h = s.h; th = pose = s.th; thrNow = s.thr; power = s.power; gimbal = s.gimbal;
+        if (t >= tCatch - 1.3) tower.angT = 0;       // chopsticks close as it settles between them
+        if (t >= tCatch) {
+          phase = 'caught'; after = 0;
+          tower.cv = 6; tower.cyT = ARM_TOP + 3;     // arms take the weight and give a little
+        }
+      } else {
+        // held by the arms: engine cuts, then the carriage lowers it onto the pad
+        s = null; after += dt; x = 0;
+        h = CATCH_H - (tower.cy - ARM_TOP);
+        pose = th * Math.max(0, 1 - after * 3);
+        if (phase === 'caught' && after > (rush() ? 0.8 : 1.1)) {
+          phase = 'lower'; lowerFrom = tower.cy; lowerT = 0;
+          lowerDur = rush() ? 1.7 : 3;               // with a delivery aboard, down the tower quicker
+        }
+        if (phase === 'lower') {                     // heavy machinery: eases in and out
+          lowerT += dt;
+          const u = clamp(lowerT / lowerDur, 0, 1);
+          tower.cy = tower.cyT = lowerFrom + (ARM_LOW - lowerFrom) * u * u * u * (10 - 15 * u + 6 * u * u);
+          tower.cv = 0;
+          if (u >= 1) {
+            phase = 'release'; after = 0; h = 0;
+            tower.angT = 80;
+            later(() => { tower.vmax = 36; tower.cyT = ARM_TOP; }, 700);
+          }
+        }
+        if (h < 24) rocket.classList.add('legs-out');
+        if (phase === 'release' && after > 0.6) { setPose(0, 0, 0); nozzle = null; jet = null; return done(); }
+        const was = thrNow;
+        thrNow = Math.max(0, thrNow - dt * 4);       // engine shutdown
+        power = Math.min(1, thrNow * 2.3);
+        if (was > 0.03 && thrNow <= 0.03) engineOff(nozzleAt(x, h, pose, 0));
+      }
+
+      setPose(x, Math.max(h, 0), pose);
+      const on = s ? s.lit : thrNow > 0.03;
+      rocket.classList.toggle('firing', on);
+      nozzle = on ? nozzleAt(x, h, pose, power, {
+        ang: Math.PI / 2 + pose + gimbal, landing: true,
+        diamonds: power > 0.8 && !(s && s.retro), retro: s ? s.retro : 0,
+        vx: s ? s.vx : 0, vy: s ? -s.vh : 0 }) : null;
+      if (s && s.ignited) ignition(nozzle);
+      if (s && s.cutoff) engineOff(nozzleAt(x, h, pose, 0, { vx: s.vx, vy: -s.vh }));
+
+      // what you'd see on a real return: vapor off the fins, reentry heating, thruster puffs
+      heat = null; jet = null;
+      if (s) {
+        const cx = innerWidth / 2 + x, cy = innerHeight - 66 - h, c = Math.cos(th), sn = Math.sin(th);
+        const at = (px, py) => [cx + px * c - py * sn, cy + px * sn + py * c];
+        const sp = Math.hypot(s.vx, s.vh) || 1, dx = s.vx / sp, dy = -s.vh / sp;
+        const va = clamp((sp - 210 * TS) / (150 * TS), 0, 1) * (belly && t < tFlip ? 0.5 : 1);
+        vapor(0, ...at(-14.4, 18.7), va); vapor(1, ...at(14.4, 18.7), va);
+        // heating on whichever end leads into the airflow: strongest fast and unpowered
+        let hk = clamp((sp - 190 * TS) / (160 * TS), 0, 1);
+        if (belly && t < tFlip + 0.3) hk = Math.max(hk, 0.55);
+        hk *= 1 - Math.min(1, s.thr * 3);
+        if (hk > 0.01) {
+          const ext = Math.abs(-dx * sn + dy * c) * 36 + Math.abs(dx * c + dy * sn) * 12;
+          heat = { x: cx + dx * ext, y: cy + dy * ext, dx, dy, k: hk };
+        }
+        // the thrusters up top: a burst whenever it has to turn with the engine off (and for the
+        // flip), and the odd small trim to hold its attitude while it coasts
+        if (s.rcs) { if (jetSide !== s.rcs || jetT <= 0) jetT = rand(0.14, 0.22); jetSide = s.rcs; }
+        let fire = 0;
+        if (jetT > 0) { jetT -= dt; fire = jetSide; }
+        else if (!s.lit && (rcsT -= dt) <= 0) { fire = Math.random() < 0.5 ? -1 : 1; rcsT = rand(0.6, 1.5); jetT = 0.05; jetSide = fire; }
+        if (fire) {
+          const [jx, jy] = at(fire * 6, -22.8);
+          jet = { x: jx, y: jy, dx: fire * c, dy: fire * sn };
+          rcs(jx, jy, fire * c, fire * sn, s.vx, -s.vh, 2);
+        }
+      }
+
+      if (t > tCatch + 20) return home();             // safety net: never leave it stuck in the sky
+      frame(now => { try { fly(now); } catch (err) { console.error(err); home(); } });
+    }
+  }
+
+  rocket.addEventListener('click', () => { if (!boarding) launch(false); });
+
+  // ---------- astronaut ----------
+  const el = document.getElementById('astro');
+  const PIXELS = {
+    top: [
+      '..WWWW..',
+      '.WWWWWW.',
+      '.WWVVYV.',
+      '.WWVVVV.',
+      '.WWWWWW.',
+      '..SSSS..',
+      'GGWWWWW.',
+      'GGWWWWWW',
+      'GGWWWWW.',
+    ],
+    stand:  ['..WW.WW.', '..SS.SS.'],
+    stride: ['.WW..WW.', 'SS....SS'],
+  };
+  // facing you (one column wider each side, for the arms)
+  const FRONT = {
+    body: [
+      '...WWWW...',
+      '..WWWWWW..',
+      '..WVVVVW..',
+      '..WVYVVW..',
+      '..WWWWWW..',
+      '...SSSS...',
+      '..WWWWWW..',
+      '..WWWWWW..',
+      '...WWWW...',
+      '..WW..WW..',
+      '..SS..SS..',
+    ],
+    arms: [                          // down at his sides
+      '..........', '..........', '..........', '..........', '..........', '..........',
+      '..........', '.W......W.', '.S......S.',
+    ],
+    salute: [                        // his right hand up at the brow of the helmet
+      '..........',
+      '..........',
+      '.SS.......',
+      'W.........',
+      'W.........',
+      'W.........',
+      '.W........',
+      '........W.',
+      '........S.',
+    ],
+  };
+  const COLORS = { W: '#ececec', S: '#a9a9b2', G: '#8e8e96', V: '#1a2030', Y: '#f4b84f' };
+  const rects = (rows, y0, x0 = 0) => rows.flatMap((row, y) => [...row].map((c, x) =>
+    COLORS[c] ? `<rect x="${x + x0}" y="${y + y0}" width="1" height="1" fill="${COLORS[c]}"/>` : '')).join('');
+  el.innerHTML = `<svg viewBox="0 0 8 11">
+    <g class="top">${rects(PIXELS.top, 0)}</g>
+    <g class="stand">${rects(PIXELS.stand, 9)}</g>
+    <g class="stride">${rects(PIXELS.stride, 9)}</g>
+    <g class="front">${rects(FRONT.body, 0, -1)}<g class="arms">${rects(FRONT.arms, 0, -1)}</g></g>
+    <g class="salute">${rects(FRONT.salute, 0, -1)}</g></svg>`;
+
+  const GROUND = 41;              // feet sit this far above the bottom edge (same as the pad)
+  const WALK = 16;                // px/s
+  const ground = () => innerHeight - GROUND;
+  const nextBoardTime = () => clock() + rand(60000, 120000);   // he takes it up himself every minute or two
+
+  const a = {
+    x: innerWidth * (Math.random() < 0.5 ? rand(0.12, 0.35) : rand(0.65, 0.88)),
+    y: ground(), vy: 0,
+    dir: Math.random() < 0.5 ? 1 : -1,
+    state: reduce ? 'stand' : 'walk',
+    until: 0,
+    boardAt: reduce ? Infinity : nextBoardTime(),
+    hop: null, warp: null, scale: 1,
+  };
+
+  function setClass() {
+    el.classList.toggle('walking', a.state === 'walk' || a.state === 'seek');
+    el.classList.toggle('held', a.state === 'drag');
+    el.classList.toggle('left', a.dir < 0);
+    const s = a.state === 'salute' ? clock() - a.t0 : -1;
+    el.classList.toggle('facing', s > 120);
+    el.classList.toggle('saluting', s > 380 && clock() < a.until - 300);
+  }
+
+  function render() {
+    el.style.transform = `translate(${Math.round(a.x)}px, ${Math.round(a.y)}px) scale(${a.scale})`;
+    el.style.visibility = a.state === 'aboard' ? 'hidden' : 'visible';
+  }
+
+  const rocketX = () => { const r = rocket.getBoundingClientRect(); return r.left + r.width / 2; };
+  function hatch() {
+    const r = rocket.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height * 0.353 };
+  }
+
+  function hopTo(x1, y1, dur, arc, done) {
+    a.state = 'hop';
+    a.dir = x1 > a.x + 0.5 ? 1 : x1 < a.x - 0.5 ? -1 : a.dir;
+    a.hop = { x0: a.x, y0: a.y, x1, y1, t: 0, dur: reduce ? 0.01 : dur, arc, done };
+    setClass();
+  }
+
+  // shrink into / grow out of the hatch in a few chunky steps
+  function warp(into, done) {
+    a.state = 'warp';
+    a.warp = { t: 0, dur: reduce ? 0.01 : 0.28, into, done };
+  }
+
+  function board(fromAir, jet) {
+    boarding = true;
+    rocket.classList.add('hatch-open');
+    const h = hatch(), d = Math.hypot(h.x - a.x, h.y + 11 - a.y);
+    // line his middle up with the hatch, then step inside (with the jetpack, from anywhere)
+    hopTo(h.x, h.y + 11, jet ? clamp(0.5 + d / 520, 0.6, 1.5) : fromAir ? 0.35 : 0.55,
+          jet ? 26 + d * 0.12 : fromAir ? 6 : 18, () => {
+      puff(h.x, h.y);
+      warp(true, () => {
+        a.state = 'aboard';
+        later(() => rocket.classList.remove('hatch-open'), 250);
+        later(() => launch(true), 650);
+      });
+    });
+    a.hop.jet = !!jet;
+  }
+
+  function astroExit(load) {
+    rocket.classList.add('hatch-open');
+    const h = hatch();
+    const side = load ? -1 : Math.random() < 0.5 ? -1 : 1;   // with cargo, out on the side away from the tower
+    a.x = h.x; a.y = h.y + 11; a.dir = side; a.scale = 0;
+    held = load || null;
+    if (held) { DOCS[held].p.state = 'held'; DOCS[held].el.hidden = false; }
+    puff(h.x, h.y);
+    warp(false, () => {
+      hopTo(h.x + side * rand(30, 50), ground(), 0.6, 18, () => {
+        rocket.classList.remove('hatch-open');
+        if (held) { a.state = 'carry'; a.until = clock() + 500; return; }
+        a.state = reduce ? 'stand' : 'walk';
+        a.until = clock() + rand(2000, 5000);
+        a.boardAt = reduce ? Infinity : nextBoardTime();
+      });
+    });
+  }
+
+  function nearRocket() {
+    const r = rocket.getBoundingClientRect();
+    const cx = a.x, cy = a.y - 11, pad = 14;
+    return cx > r.left - pad && cx < r.right + pad && cy > r.top - pad && cy < r.bottom + pad;
+  }
+
+  function updateAstro(dt, now) {
+    const W = innerWidth, G = ground();
+    // an order is waiting and the rocket is free: jetpack over and climb in
+    if (queue.length && !flying && !boarding && FREE.includes(a.state)) board(false, true);
+    switch (a.state) {
+      case 'walk':
+        if (now > a.boardAt && !flying && !boarding) { a.state = 'seek'; a.side = a.x < rocketX() ? -1 : 1; break; }
+        a.x += a.dir * WALK * dt;
+        if (a.x < 24) a.dir = 1;
+        if (a.x > W - 24) a.dir = -1;
+        if (now > a.until) {
+          if (Math.random() < 0.45) { a.state = 'pause'; a.until = now + rand(1200, 3500); }
+          else { a.dir *= -1; a.until = now + rand(3000, 8000); }
+        }
+        a.y = G;
+        break;
+      case 'pause':
+        if (now > a.until) { a.state = 'walk'; a.until = now + rand(3000, 8000); if (Math.random() < 0.5) a.dir *= -1; }
+        a.y = G;
+        break;
+      case 'stand':
+        a.y = Math.min(a.y, G);
+        break;
+      case 'seek': {
+        if (flying || boarding) { a.state = 'walk'; a.boardAt = nextBoardTime(); break; }
+        const tx = rocketX() + a.side * 22;      // walk up beside the rocket
+        a.dir = tx >= a.x ? 1 : -1;
+        a.x += a.dir * WALK * 1.6 * dt;
+        a.y = G;
+        if (Math.abs(tx - a.x) < 1.5) {
+          a.x = tx; a.dir = -a.side;              // face the rocket
+          a.state = 'ready'; a.until = now + 500;
+          boarding = true;
+          rocket.classList.add('hatch-open');
+        }
+        break;
+      }
+      case 'ready':
+        if (now > a.until) board(false);
+        break;
+      case 'fall':
+        a.vy += 1800 * dt;
+        a.y += a.vy * dt;
+        if (a.y >= G) {
+          a.y = G; a.vy = 0;
+          a.state = reduce ? 'stand' : 'walk';
+          a.until = now + rand(1500, 4000);
+        }
+        break;
+      case 'hop': {
+        const h = a.hop;
+        h.t += dt;
+        const p = Math.min(h.t / h.dur, 1);
+        const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        a.x = h.x0 + (h.x1 - h.x0) * e;
+        a.y = h.y0 + (h.y1 - h.y0) * e - h.arc * 4 * p * (1 - p);
+        if (h.jet && p < 0.95 && Math.random() < 70 * dt) {       // jetpack exhaust, in pixels
+          puffs.push({ x: a.x - a.dir * 6 + rand(-1, 1), y: a.y - 5, vx: -a.dir * rand(10, 30), vy: rand(50, 90),
+                       age: 0, life: rand(0.25, 0.5), c: Math.random() < 0.5 ? '244,184,79' : '236,236,236' });
+        }
+        if (p >= 1) { a.hop = null; h.done(); }
+        break;
+      }
+      case 'salute':                // an order just came in: turn to you, salute, then go
+        a.y = G;
+        if (now > a.until) { a.state = 'pause'; a.until = now + rand(800, 2000); }
+        break;
+      case 'carry':                 // just out of the rocket with the cargo
+        a.y = G;
+        if (now > a.until) release();
+        break;
+      case 'watch':                 // watching where it went
+        a.y = G;
+        if (now > a.until) {
+          a.state = reduce ? 'stand' : 'walk';
+          a.until = now + rand(2000, 5000);
+          a.boardAt = reduce ? Infinity : nextBoardTime();
+        }
+        break;
+      case 'warp': {
+        const w = a.warp;
+        w.t += dt;
+        const p = Math.min(w.t / w.dur, 1);
+        const step = Math.min(Math.floor(p * 4), 4) / 4;     // 0, .25, .5, .75, 1
+        a.scale = w.into ? 1 - step : step;
+        if (p >= 1) { a.warp = null; a.scale = w.into ? 0 : 1; w.done(); }
+        break;
+      }
+    }
+    if (a.state !== 'drag') a.x = Math.max(12, Math.min(W - 12, a.x));
+    setClass();
+    render();
+    updateBubble(now);
+    updateOrderBox(now);
+    updateCargo(dt);
+  }
+
+  // dragging
+  let grab = null;
+  el.addEventListener('pointerdown', e => {
+    if (!['walk', 'pause', 'stand', 'seek', 'fall'].includes(a.state)) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    grab = { dx: a.x - e.clientX, dy: a.y - e.clientY };
+    a.state = 'drag'; a.vy = 0;
+    setClass();
+  });
+  el.addEventListener('pointermove', e => {
+    if (a.state !== 'drag') return;
+    const nx = e.clientX + grab.dx;
+    a.dir = nx > a.x ? 1 : nx < a.x ? -1 : a.dir;
+    a.x = Math.max(12, Math.min(innerWidth - 12, nx));
+    a.y = Math.max(30, Math.min(ground(), e.clientY + grab.dy));
+    setClass(); render();
+  });
+  const drop = () => {
+    if (a.state !== 'drag') return;
+    grab = null;
+    if (!flying && !boarding && nearRocket()) board(true);
+    else { a.state = 'fall'; a.vy = 0; }
+    setClass();
+  };
+  el.addEventListener('pointerup', drop);
+  el.addEventListener('pointercancel', drop);
+
+
+  // ----- he answers an order: salutes, and says so in a bubble typed out over his head -----
+  const bubbleEl = document.getElementById('bubble');
+  const LINES = {
+    resume:   ['Copy that! Fetching the resume from orbit.', 'Roger! One resume, coming down from orbit.'],
+    projects: ['Copy that! Retrieving projects from orbit.', 'Roger! Projects, fresh from low Earth orbit.'],
+  };
+  const TYPE_MS = 38;
+  let say = null;                   // { text, t0, end }
+  function acknowledge(kind) {
+    const name = DOCS[kind].name.toLowerCase();
+    const text = flying || boarding ? `Rocket's out! The ${name} goes on the next flight.` : pick(LINES[kind]);
+    if (FREE.includes(a.state) && a.y >= ground() - 1) {
+      a.state = 'salute'; a.t0 = clock(); a.until = a.t0 + 500 + text.length * TYPE_MS + 700;
+    } else if (a.state === 'salute') a.until = clock() + 500 + text.length * TYPE_MS + 700;
+    if (a.state === 'aboard') return;               // inside the rocket: the box under the email says it
+    bubbleEl.textContent = text;                    // size it for the whole line first, so it doesn't wobble
+    bubbleEl.style.width = '';
+    bubbleEl.style.width = bubbleEl.offsetWidth + 'px';
+    say = { text, t0: clock() + 450, end: clock() + 450 + text.length * TYPE_MS + 2600 };
+  }
+  function updateBubble(now) {
+    if (!say) return;
+    if (now > say.end || a.state === 'aboard') { say = null; bubbleEl.classList.remove('show'); return; }
+    const n = clamp(Math.floor((now - say.t0) / TYPE_MS), 0, say.text.length);
+    if (n !== say.n) {
+      say.n = n;
+      bubbleEl.textContent = say.text.slice(0, n);
+      bubbleEl.append(document.createElement('i'));
+      bubbleEl.classList.toggle('typed', n === say.text.length);
+    }
+    const w = bubbleEl.offsetWidth, h = bubbleEl.offsetHeight;
+    const x = clamp(a.x - w / 2, 8, innerWidth - w - 8), y = a.y - 22 * a.scale - 12 - h;
+    bubbleEl.style.setProperty('--tail', clamp(a.x - x, 12, w - 12) + 'px');
+    bubbleEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    bubbleEl.classList.toggle('show', now > say.t0 - 150);
+  }
+
+  // ---------- deliveries ----------
+  // Asking for the resume or the projects puts in an order. The astronaut jetpacks into the
+  // rocket and it makes a quick round trip (if it's already up, the order goes on the next
+  // flight). When it's back he climbs out with a little 3D copy of the document and tosses it
+  // down. You can throw it around, and click it to open the real page over the blurred homepage.
+  const FREE = ['walk', 'pause', 'stand', 'seek', 'fall'];
+  const queue = [];                 // orders waiting for a flight
+  const order = {};                 // kind -> 'queued' | 'aboard' | 'out' | 'done'
+  let held = null;                  // what the astronaut is carrying out of the rocket
+
+  // The order notice under the email stays up, counting down, until the rocket carrying that
+  // order comes back into view.
+  const toastEl = document.getElementById('toast'), countEl = toastEl.querySelector('.c');
+  let watching = null;              // { kind, eta (clock ms, once its flight is up), shown }
+  function toast(kind, head, msg) {
+    toastEl.querySelector('.n').textContent = head;
+    toastEl.querySelector('.m').textContent = msg;
+    toastEl.classList.add('show');
+    if (!watching || watching.kind !== kind) watching = { kind, eta: null, shown: Infinity, text: '' };
+  }
+  // seconds from liftoff until it's off the top of the screen (the same climb as launch())
+  let climb = { H: 0, t: 0 };
+  function ascentTime() {
+    if (climb.H === innerHeight) return climb.t;
+    let f = 0, v = 0, h = 0;
+    const dt = 1 / 240, smooth = k => (k = clamp(k / 0.3, 0, 1), k * k * (3 - 2 * k));
+    while (innerHeight - 28 - h > -40 && f < 30) { v += Math.min(130 + 460 * f, 1200) * smooth(f) * dt; h += v * dt; f += dt; }
+    climb = { H: innerHeight, t: 1.8 + f };          // 1.8 s of ignition on the pad first
+    return climb.t;
+  }
+  const RETURN_GAP = 0.375;          // engine-off to reappearing, with an order aboard
+  function liftedOff(load, start) {
+    if (watching && watching.kind === load) watching.eta = start + (ascentTime() + RETURN_GAP) * 1000;
+  }
+  function reappeared(load) {
+    if (watching && watching.kind === load) { watching = null; toastEl.classList.remove('show'); }
+  }
+  // before liftoff, a guess: what's left of the salute and the jetpack ride, then the flight
+  function etaGuess(now) {
+    if (flying) return null;                         // the rocket's out: it goes on the next flight
+    let wait;
+    const h = hatch(), hop = clamp(0.5 + Math.hypot(h.x - a.x, h.y + 11 - a.y) / 520, 0.6, 1.5);
+    if (a.state === 'salute') wait = (a.until - now) / 1000 + hop + 0.93;
+    else if (a.state === 'hop' && a.hop.jet) wait = a.hop.dur - a.hop.t + 0.93;
+    else if (a.state === 'warp') wait = a.warp.dur - a.warp.t + 0.65;
+    else if (a.state === 'aboard') wait = 0.65;
+    else if (FREE.includes(a.state)) wait = hop + 0.93;
+    else return null;                                // busy with a delivery: soon after that
+    return now + (wait + ascentTime() + RETURN_GAP) * 1000;
+  }
+  function updateOrderBox(now) {
+    if (!watching) return;
+    const eta = order[watching.kind] === 'aboard' && watching.eta ? watching.eta : etaGuess(now);
+    let text;
+    if (eta == null) text = 'next flight';
+    else {
+      // only ever counts down; holds at 1 if the rocket is a moment late
+      watching.shown = Math.max(1, Math.min(watching.shown, Math.ceil((eta - now) / 1000)));
+      const n = watching.shown;
+      text = `T\u2212${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+    }
+    if (text !== watching.text) {
+      watching.text = text;
+      countEl.textContent = text;
+    }
+  }
+
+  function request(kind) {
+    if (order[kind]) return false;
+    order[kind] = 'queued';
+    queue.push(kind);
+    return true;
+  }
+  function loadCargo() {
+    const kind = queue.shift() || null;
+    if (kind) order[kind] = 'aboard';
+    return kind;
+  }
+  function arrived(load) {
+    // back on the pad with nothing aboard, but an order came in during the flight: go again
+    if (!load && queue.length) { boarding = true; later(() => launch(true), 900); return; }
+    if (load) order[load] = 'out';
+    astroExit(load);
+  }
+
+  // ----- the documents -----
+  const viewer = document.getElementById('viewer');
+  const closeBtn = viewer.querySelector('.close'), pdfLink = viewer.querySelector('.pdf');
+  const PW = 30, PH = 39;
+  const DOCS = {
+    resume:   { name: 'Resume',   src: '../resume/?embed' },
+    projects: { name: 'Projects', src: '../projects/?embed' },
+  };
+  // the little copies: a title, a contact line, then sections of text (like the real pages)
+  function miniPage(kind) {
+    const r = mulberry(kind === 'resume' ? 7 : 3);
+    const head = (y, w) => `<rect x="6" y="${y}" width="${w.toFixed(1)}" height="2.5" fill="#333"/>` +
+                           `<rect x="6" y="${(y + 3.4).toFixed(1)}" width="73" height=".6" fill="#444"/>`;
+    const line = (x, y, w, c) => `<rect x="${x}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="1.25" fill="${c}"/>`;
+    let svg;
+    if (kind === 'resume') {
+      svg = '<rect x="26" y="7" width="33" height="4.8" rx=".5" fill="#262626"/>' +
+            '<rect x="17" y="14.6" width="51" height="1.4" fill="#8a8a8a"/>';
+      let y = 21;
+      for (const n of [4, 5, 3, 4]) {
+        svg += head(y, 16 + r() * 8);
+        y += 6.4;
+        for (let i = 0; i < n; i++, y += 3) {
+          const lead = i % 3 === 0;
+          svg += line(lead ? 9 : 12, y, (lead ? 58 : 50) + r() * (lead ? 10 : 12), lead ? '#6d6d6d' : '#a9a9a9');
+        }
+        y += 2.6;
+      }
+    } else {
+      svg = '<rect x="27" y="7" width="31" height="4.8" rx=".5" fill="#262626"/>' +
+            '<rect x="19" y="14.6" width="47" height="1.4" fill="#8a8a8a"/>' +
+            head(21, 24) + line(9, 27.4, 62, '#8d8d8d');
+    }
+    return `<svg viewBox="0 0 85 110" aria-hidden="true">${svg}</svg>`;
+  }
+
+  // blocky pixel-font name tags, so you can tell them apart as they fly around
+  const GLYPHS = {
+    C: ['011', '100', '100', '100', '011'], E: ['111', '100', '110', '100', '111'],
+    J: ['001', '001', '001', '101', '010'], M: ['10001', '11011', '10101', '10001', '10001'],
+    O: ['111', '101', '101', '101', '111'], P: ['110', '101', '110', '100', '100'],
+    R: ['110', '101', '110', '101', '101'], S: ['011', '100', '010', '001', '110'],
+    T: ['111', '010', '010', '010', '010'], U: ['101', '101', '101', '101', '111'],
+  };
+  const TAG_PX = 1.5;                               // size of one font pixel
+  function pixelText(text) {
+    let x = 0, d = '';
+    for (const ch of text) {
+      const g = GLYPHS[ch];
+      g.forEach((row, y) => [...row].forEach((bit, i) => { if (bit === '1') d += `M${x + i} ${y}h1v1h-1z`; }));
+      x += g[0].length + 1;
+    }
+    const w = x - 1;
+    return `<svg viewBox="0 0 ${w} 5" width="${w * TAG_PX}" height="${5 * TAG_PX}"><path d="${d}"/></svg>`;
+  }
+
+  for (const kind in DOCS) {
+    const d = DOCS[kind];
+    d.kind = kind;
+    d.el = document.getElementById('paper-' + kind);
+    d.pg = d.el.querySelector('.pg');
+    d.pg.innerHTML = miniPage(kind);
+    d.tag = document.getElementById('tag-' + kind);
+    d.tag.innerHTML = pixelText(d.name.toUpperCase());
+    d.tagW = parseFloat(d.tag.firstChild.getAttribute('width'));
+    d.hint = document.getElementById('hint-' + kind);
+    d.hint.innerHTML = '<div><span>click here to view!</span><svg width="38" height="34" viewBox="0 0 38 34"><path d="M33 2C34.5 16 25 24 12.5 28.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M7.5 31.5 14.6 31 11 25.3Z" fill="currentColor" stroke="currentColor" stroke-width=".8" stroke-linejoin="round"/></svg></div>';
+    d.seen = false;
+    d.frame = viewer.querySelector(`iframe[data-doc="${kind}"]`);
+    // x, y: middle of its bottom edge. rot: spin in the page plane; rx, ry: 3D lean
+    d.p = { state: 'hidden', x: 0, y: 0, vx: 0, vy: 0, rot: 0, w: 0, rx: 0, ry: 0 };
+    d.ready = d.want = false;
+    wireDrag(d);
+  }
+  const allPapers = () => Object.values(DOCS).map(d => d.el);
+
+  // he hops and tosses the document down beside him, away from the rocket
+  function release() {
+    const d = DOCS[held];
+    held = null;
+    Object.assign(d.p, { state: 'free', vx: a.dir * rand(100, 220), vy: -rand(280, 360), w: a.dir * rand(5, 8) });
+    order[d.kind] = 'done';
+    delivered(d.kind);
+    hopTo(a.x, ground(), 0.3, 7, () => { a.state = 'watch'; a.until = clock() + 1200; });
+  }
+
+  function updateCargo(dt) {
+    collide(DOCS.resume, DOCS.projects);
+    for (const kind in DOCS) updatePaper(DOCS[kind], dt);
+  }
+  // the two papers bump into each other instead of overlapping (side to side, like boxes)
+  const SOLID = ['free', 'drag'];
+  function collide(da, db) {
+    const a = da.p, b = db.p;
+    if (!SOLID.includes(a.state) || !SOLID.includes(b.state)) return;
+    const gap = Math.max(PW, (da.tagW + db.tagW) / 2) + 8, dx = b.x - a.x;   // their name tags clear too
+    if (Math.abs(dx) >= gap || Math.abs(b.y - a.y) >= PH) return;
+    const am = a.state === 'drag' ? 0 : 1, bm = b.state === 'drag' ? 0 : 1;   // a held one doesn't give way
+    if (!am && !bm) return;
+    let dir = Math.sign(dx) || (a.x < innerWidth / 2 ? 1 : -1);
+    // against a wall there's only one way to go
+    const lo = PW / 2, hi = innerWidth - PW / 2;
+    if (bm && !am && (dir > 0 ? a.x + gap > hi : a.x - gap < lo)) dir = -dir;
+    if (am && !bm && (dir > 0 ? b.x - gap < lo : b.x + gap > hi)) dir = -dir;
+    const push = gap - dx * dir, tot = am + bm;
+    a.x = clamp(a.x - dir * push * am / tot, lo, hi);
+    b.x = clamp(b.x + dir * push * bm / tot, lo, hi);
+    const closing = (a.vx - b.vx) * dir;
+    if (closing > 0) {                               // they knock: trade speed, lose some, start to spin
+      const j = closing * 1.3;                     // bounce back at 30%
+      if (am && bm) { a.vx -= dir * j / 2; b.vx += dir * j / 2; }
+      else if (bm) b.vx = a.vx * 0.9;
+      else a.vx = b.vx * 0.9;
+      if (am) a.w -= dir * closing * 0.004;
+      if (bm) b.w += dir * closing * 0.004;
+    }
+  }
+
+  const mouse = { x: -1e4, y: -1e4 };
+  addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+
+  function updatePaper(d, dt) {
+    const p = d.p;
+    if (p.state === 'hidden' || p.state === 'open') {
+      d.tag.classList.remove('show'); d.tag.style.opacity = ''; d.hint.classList.remove('show'); return;
+    }
+    const G = ground(), W = innerWidth;
+    let s = 1;
+    if (p.state === 'held') {                        // over the astronaut's head
+      s = a.scale;
+      p.x = a.x; p.y = a.y - 11 - 31.5 * s + PH / 2;
+      p.vx = p.vy = 0;
+    } else if (p.state === 'drag') {
+      p.vx *= Math.exp(-8 * dt); p.vy *= Math.exp(-8 * dt);
+      p.rot += (clamp(p.vx / 2500, -0.4, 0.4) - p.rot) * (1 - Math.exp(-12 * dt));   // swings as you move it
+    } else {                                         // free: gravity, bounces, friction
+      p.vy += 1500 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.y >= G) {
+        p.y = G;
+        if (p.vy > 160) {                            // bounce, and the knock sets it spinning
+          p.vy = -p.vy * 0.42;
+          p.w = -p.w * 0.45 + p.vx * 0.008 + rand(-2, 2);
+          p.vx *= 0.8;
+        } else p.vy = 0;
+      }
+      if (p.y < PH) { p.y = PH; p.vy = Math.abs(p.vy) * 0.4; }
+      if (p.x < PW / 2) { p.x = PW / 2; p.vx = Math.abs(p.vx) * 0.55; p.w *= -0.6; }
+      if (p.x > W - PW / 2) { p.x = W - PW / 2; p.vx = -Math.abs(p.vx) * 0.55; p.w *= -0.6; }
+      if (p.y >= G && p.vy === 0) {                  // resting: slides to a stop and stands back up
+        p.vx *= Math.exp(-7 * dt);
+        p.w = 0;
+        p.rot = Math.atan2(Math.sin(p.rot), Math.cos(p.rot));
+        p.rot -= p.rot * (1 - Math.exp(-9 * dt));
+      } else {
+        p.rot += p.w * dt;
+        p.w *= Math.exp(-0.4 * dt);
+      }
+    }
+    // 3D: it leans into its motion, and turns to face the cursor when you come near
+    const cy = p.y - PH / 2;
+    let ry = 18 + clamp(p.vx * 0.05, -45, 45), rx = -8 + clamp(-p.vy * 0.025, -35, 35);
+    const near = p.state === 'held' ? 0 : Math.max(0, 1 - Math.hypot(mouse.x - p.x, mouse.y - cy) / 140);
+    if (near) {
+      ry += (clamp((mouse.x - p.x) / 40, -1, 1) * 26 - 18) * near;
+      rx += clamp((cy - mouse.y) / 40, -1, 1) * 20 * near;
+    }
+    const k = 1 - Math.exp(-10 * dt);
+    p.ry += (ry - p.ry) * k; p.rx += (rx - p.rx) * k;
+    d.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.rot.toFixed(3)}rad) scale(${s})`;
+    // its name tag rides just above it, upright, clear of it however it's turned
+    const reach = (PH / 2 * Math.abs(Math.cos(p.rot)) + PW / 2 * Math.abs(Math.sin(p.rot))) * s;
+    d.tag.style.transform = `translate(${Math.round(p.x - d.tagW / 2)}px, ${Math.round(cy - reach - 6 - 5 * TAG_PX)}px)`;
+    d.tag.style.opacity = s < 1 ? (0.92 * s).toFixed(2) : '';
+    d.tag.classList.add('show');
+    placeHint(d, cy - reach - 6 - 5 * TAG_PX);
+    d.pg.style.setProperty('--ry', p.ry.toFixed(1) + 'deg');
+    d.pg.style.setProperty('--rx', p.rx.toFixed(1) + 'deg');
+    d.pg.style.setProperty('--gx', (50 + p.ry * 1.5).toFixed(0) + '%');
+    d.pg.style.setProperty('--gy', (40 - p.rx * 1.5).toFixed(0) + '%');
+  }
+
+  // the arrow's tip sits just above the name tag; the words go off to whichever side has room
+  function placeHint(d, tagTop) {
+    const h = d.hint, p = d.p;
+    d.hintBox = null;
+    if (d.seen || (p.state !== 'free' && p.state !== 'drag')) return h.classList.remove('show');
+    const w = h.offsetWidth, ht = h.offsetHeight, y = tagTop - 3 - ht + 2.5;
+    // the side with room on screen first; and not on top of the other paper's hint
+    const sides = p.x + w > innerWidth - 8 ? [true, false] : [false, true];
+    const taken = Object.values(DOCS).map(o => o !== d && o.hintBox).filter(Boolean);
+    const hits = x => taken.some(r => x < r.x + r.w + 6 && r.x < x + w + 6 && y < r.y + r.h && r.y < y + ht);
+    for (const flip of sides) {
+      const x = flip ? p.x - 2 - w + 7.5 : p.x + 2 - 7.5;
+      if (x < 4 || x + w > innerWidth - 4 || hits(x)) continue;
+      h.classList.toggle('flip', flip);
+      h.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      d.hintBox = { x, y, w, h: ht };
+      return h.classList.add('show');
+    }
+    h.classList.remove('show');                      // no room for it: the other one's arrow will do
+  }
+
+  // drag it and throw it; a click without moving opens it
+  function wireDrag(d) {
+    const p = d.p, el = d.el;
+    let g = null;
+    el.addEventListener('pointerdown', e => {
+      if (p.state !== 'free') return;
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      const now = performance.now();
+      g = { dx: p.x - e.clientX, dy: p.y - e.clientY, x0: e.clientX, y0: e.clientY, t0: now,
+            lx: e.clientX, ly: e.clientY, lt: now, moved: 0 };
+      p.state = 'drag'; p.vx = p.vy = p.w = 0;
+      el.classList.add('held');
+    });
+    el.addEventListener('pointermove', e => {
+      if (p.state !== 'drag') return;
+      const now = performance.now(), dts = Math.max(1, now - g.lt) / 1000;
+      p.vx = p.vx * 0.5 + 0.5 * (e.clientX - g.lx) / dts;
+      p.vy = p.vy * 0.5 + 0.5 * (e.clientY - g.ly) / dts;
+      g.lx = e.clientX; g.ly = e.clientY; g.lt = now;
+      g.moved = Math.max(g.moved, Math.hypot(e.clientX - g.x0, e.clientY - g.y0));
+      p.x = clamp(e.clientX + g.dx, PW / 2, innerWidth - PW / 2);
+      p.y = clamp(e.clientY + g.dy, PH, ground());
+    });
+    const letGo = () => {
+      if (p.state !== 'drag') return;
+      const now = performance.now();
+      el.classList.remove('held');
+      p.state = 'free';
+      if (g.moved < 5 && now - g.t0 < 450) { p.vx = p.vy = 0; return openViewer(d); }
+      if (now - g.lt > 80) p.vx = p.vy = 0;          // held still before letting go: just drop it
+      p.vx = clamp(p.vx, -2200, 2200); p.vy = clamp(p.vy, -2200, 2200);
+      p.w = p.vx * 0.006;
+    };
+    el.addEventListener('pointerup', letGo);
+    el.addEventListener('pointercancel', letGo);
+    el.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && p.state === 'free') { e.preventDefault(); openViewer(d); }
+    });
+  }
+
+  // ----- the viewer: the real page in a frame over the blurred homepage. It grows out of the
+  // little paper, and shrinks back into one that drops to the ground. -----
+  let active = null, closing = false;
+  function loadFrame(d) {
+    if (d.frame.getAttribute('src')) return;
+    d.frame.addEventListener('load', () => {
+      d.ready = true;
+      const doc = d.frame.contentDocument;
+      doc.addEventListener('click', e => { if (!e.target.closest('#sheet, .zoom-btn')) closeViewer(); });
+      d.frame.contentWindow.addEventListener('doczoom', e => showZoom(e.detail));   // its own zoom button
+      doc.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+      d.frame.contentWindow.addEventListener('focus', checkPaused);   // back on the page, inside the viewer
+      d.frame.contentWindow.addEventListener('blur', recheck);
+      if (d.want) openViewer(d);
+    }, { once: true });
+    d.frame.src = d.src;
+  }
+  // the sheet's place in its frame, ignoring its tilt
+  function sheetBox(d) {
+    const doc = d.frame.contentDocument, sh = doc.getElementById('sheet'), se = doc.scrollingElement;
+    const stage = doc.querySelector('.stage');
+    const sx = (se ? se.scrollLeft : 0) + (stage ? stage.scrollLeft : 0), sy = se ? se.scrollTop : 0;
+    return { x: sh.offsetLeft - sx + sh.offsetWidth / 2, y: sh.offsetTop - sy + sh.offsetHeight / 2, w: sh.offsetWidth };
+  }
+  // zoomed in (by the button on the page), the page grows to a readable size and you scroll down it
+  const showZoom = on => viewer.classList.toggle('zoomed', on);
+  function openViewer(d) {
+    if (active) return;
+    loadFrame(d);
+    if (!d.ready) { d.want = true; return; }
+    d.want = false;
+    d.seen = true;                                   // opened once: no more arrow
+    d.hint.classList.remove('show');
+    active = d;
+    viewer.setAttribute('aria-label', d.name);
+    pdfLink.hidden = d.kind !== 'resume';
+    for (const kind in DOCS) DOCS[kind].frame.hidden = DOCS[kind] !== d;
+    viewer.hidden = false;
+    for (const e of [main, rocket, ...allPapers()]) e.inert = true;
+    const b = sheetBox(d), k = PW / b.w, cx = d.p.x, cy = d.p.y - PH / 2;
+    d.p.state = 'open';
+    d.el.style.visibility = 'hidden';
+    viewer.getBoundingClientRect();                  // lay it out first so the fade-in runs
+    viewer.classList.add('open');
+    if (!reduce) {
+      d.frame.animate([{ transform: `translate(${cx - k * b.x}px, ${cy - k * b.y}px) scale(${k})` }, { transform: 'none' }],
+                      { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    closeBtn.focus({ preventScroll: true });
+  }
+  function closeViewer() {
+    if (!active || closing) return;
+    closing = true;
+    const d = active, b = sheetBox(d), k = PW / b.w;
+    // it shrinks to a spot on screen (zoomed in and scrolled, the page's middle may be off it)
+    const c = { x: clamp(b.x, PW / 2 + 6, innerWidth - PW / 2 - 6), y: clamp(b.y, PH, ground() - PH / 2) };
+    viewer.classList.remove('open');
+    const done = () => {
+      if (d.frame.contentWindow.docZoom) d.frame.contentWindow.docZoom(false, true);   // next time it opens as before
+      showZoom(false);
+      viewer.hidden = true;
+      active = null; closing = false;
+      for (const e of [main, rocket, ...allPapers()]) e.inert = false;
+      // a little paper again, where the big one was, and it falls
+      Object.assign(d.p, { state: 'free', x: c.x, y: c.y + PH / 2,
+                           vx: rand(-140, 140), vy: -rand(0, 80), w: rand(-5, 5), rot: 0 });
+      d.el.style.visibility = '';
+      d.el.focus({ preventScroll: true });
+    };
+    if (reduce) return done();
+    const shrink = d.frame.animate([{ transform: 'none' }, { transform: `translate(${c.x - b.x * k}px, ${c.y - b.y * k}px) scale(${k})` }],
+                                   { duration: 480, easing: 'cubic-bezier(.55,0,.8,.35)', fill: 'forwards' });
+    shrink.onfinish = () => { done(); shrink.cancel(); };
+  }
+  closeBtn.addEventListener('click', closeViewer);
+  const SCROLL_KEYS = { ArrowDown: 70, ArrowUp: -70, PageDown: 0.85, PageUp: -0.85, Home: -1e6, End: 1e6 };
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') return closeViewer();
+    if (active && !closing && viewer.classList.contains('zoomed') && e.key in SCROLL_KEYS) {
+      const se = active.frame.contentDocument.scrollingElement, v = SCROLL_KEYS[e.key];
+      e.preventDefault();
+      se.scrollBy({ top: Math.abs(v) < 1 ? v * innerHeight : v, behavior: 'smooth' });
+    }
+  });
+
+  // ----- the menu -----
+  const resumeLink = document.querySelector('.links a[href="../resume/"]');
+  const projectsLink = document.querySelector('.links a[href="../projects/"]');
+  const plainClick = e => !(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);   // not "open in new tab"
+
+  function ask(kind, button) {
+    const d = DOCS[kind];
+    if (order[kind] === 'done') return openViewer(d);
+    if (reduce) {                                    // no flight: it's simply there
+      order[kind] = 'done';
+      delivered(kind);
+      Object.assign(d.p, { state: 'free', x: innerWidth / 2 - (kind === 'resume' ? 80 : 120), y: ground() });
+      d.el.hidden = false;
+      return openViewer(d);
+    }
+    toast(kind, `${d.name} en route`, 'Arriving shortly at a desktop near you.');
+    if (request(kind)) { button.classList.add('busy'); loadFrame(d); acknowledge(kind); main.classList.add('ordering'); }
+  }
+  function delivered(kind) {
+    (kind === 'resume' ? resumeLink : projectsLink).classList.remove('busy');
+    if (Object.values(order).every(v => v === 'done')) main.classList.remove('ordering');   // all out: the header comes back
+  }
+  resumeLink.addEventListener('click', e => { if (plainClick(e)) { e.preventDefault(); ask('resume', resumeLink); } });
+  projectsLink.addEventListener('click', e => { if (plainClick(e)) { e.preventDefault(); ask('projects', projectsLink); } });
+
+  render();
+})();
+</script>
+</body>
+</html>

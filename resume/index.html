@@ -84,51 +84,44 @@
     width: 816px; height: 1056px;       /* 8.5in x 11in */
     transform-origin: 0 0;
     transform: scale(var(--k, 0.5));
-    padding: calc(var(--pt) * 22) calc(var(--pt) * 38) 0 calc(var(--pt) * 36);
+    padding: calc(var(--pt) * 16.6) calc(var(--pt) * 32) 0 calc(var(--pt) * 32.4);
     font-family: "CMU Serif", "Latin Modern Roman", "Computer Modern", Georgia, serif;
     font-weight: 500;
-    font-size: calc(var(--pt) * 9);
-    line-height: 1.13;
+    font-size: calc(var(--pt) * 8.97);
+    line-height: calc(var(--pt) * 10.95);
+    letter-spacing: .0135em;            /* the 9pt cut of this font is a touch wider than the web one */
     color: #000;
     -webkit-font-smoothing: antialiased;
   }
   .resume a { color: inherit; text-decoration: none; }
   .resume b { font-weight: 700; }
+  .resume sub { font-size: .67em; line-height: 0; vertical-align: -.2em; }
   .resume header { text-align: center; }
-  .resume h1 {
-    font-weight: 500;
-    font-size: calc(var(--pt) * 24.9);
-    line-height: 1;
-    margin: 0 0 calc(var(--pt) * 2);
-  }
-  .resume .contact { font-size: calc(var(--pt) * 9); }
+  .resume h1 { font-weight: 500; font-size: calc(var(--pt) * 23.6); letter-spacing: -.017em; line-height: calc(var(--pt) * 24); margin: 0 0 calc(var(--pt) * -1.6); }
   .resume h2 {
     font-weight: 500;
     font-variant: small-caps;
-    font-size: calc(var(--pt) * 12);
-    line-height: 1;
-    margin: calc(var(--pt) * 7) 0 calc(var(--pt) * 3);
-    padding-bottom: calc(var(--pt) * 2);
-    border-bottom: calc(var(--pt) * 0.5) solid #000;
+    font-size: calc(var(--pt) * 11.96);
+    line-height: calc(var(--pt) * 12);
+    margin: calc(var(--pt) * 6.6) 0 calc(var(--pt) * 7.4);
+    padding-bottom: calc(var(--pt) * .8);
+    border-bottom: calc(var(--pt) * .5) solid #000;
   }
-  .resume .entry { margin: 0 0 calc(var(--pt) * 1.5) calc(var(--pt) * 11); }
+  .resume header + h2 { margin-top: calc(var(--pt) * 14); }
+  .resume .entry { margin: 0 calc(var(--pt) * 6) calc(var(--pt) * 5.3) calc(var(--pt) * 10.8); }
+  .resume .entry.second { margin-top: calc(var(--pt) * -1.6); }
+  .resume h2 + .project { margin-top: calc(var(--pt) * -3.4); }
   .resume .row { display: flex; justify-content: space-between; gap: calc(var(--pt) * 8); }
-  .resume .row.main { font-size: calc(var(--pt) * 10); }
-  .resume .row.sub { font-style: italic; font-size: calc(var(--pt) * 9); }
-  .resume .row.main .right { white-space: nowrap; }
-  .resume ul {
-    list-style: none;
-    margin: 0 0 calc(var(--pt) * 2);
-    padding: 0 calc(var(--pt) * 8) 0 calc(var(--pt) * 13);
-  }
-  .resume li { position: relative; text-align: justify; }
-  .resume li::before {
-    content: "•";
-    position: absolute;
-    left: calc(var(--pt) * -8);
-  }
-  .resume .skills { margin-left: calc(var(--pt) * 11); }
-  .resume .skills p { margin: 0; }
+  .resume .row.main { font-size: calc(var(--pt) * 9.96); letter-spacing: 0; line-height: calc(var(--pt) * 12.2); }
+  .resume .row.small > :first-child { font-size: calc(var(--pt) * 8.97); letter-spacing: .0135em; }
+  .resume .row.sub { font-style: italic; }
+  .resume .row .right { white-space: nowrap; }
+  .resume ul { list-style: none; margin: 0 calc(var(--pt) * -7.5) 0 0; padding: 0 0 0 calc(var(--pt) * 21.9); }
+  .resume li { position: relative; }
+  .resume li + li { margin-top: calc(var(--pt) * -1); }
+  .resume li::before { content: "•"; position: absolute; left: calc(var(--pt) * -8.6); font-size: .72em; }
+  .resume .skills { margin: calc(var(--pt) * -4.3) 0 0 calc(var(--pt) * 10.8); }
+  .resume .skills p { margin: 0; height: calc(var(--pt) * 10.95); white-space: nowrap; }
 
   .embed body { background: transparent; }
   .embed nav { display: none; }
@@ -203,80 +196,81 @@
         <h2>Education</h2>
         <div class="entry">
           <div class="row main"><b>University of California, Berkeley</b><span class="right">Berkeley, CA</span></div>
-          <div class="row sub"><span>B.S. Nuclear Engineering</span><span>Expected May 2029</span></div>
+          <div class="row sub"><span>B.S. Nuclear Engineering, GPA: 4.0/4.0</span><span class="right">Expected May 2029</span></div>
           <ul>
-            <li><b>Relevant Coursework:</b> Intro to Nuclear Engineering (NucEng 10), Multivariable Calculus (Math 53), Programming for Scientists &amp; Engineers (Engin 7), General Chemistry + Lab (Chem 1A/1AL), Mechanics &amp; Wave Motion (Physics 7A)</li>
+            <li><b>Relevant Coursework:</b> Intro to Nuclear Engineering (NucEng 10), Multivariable Calculus (Math 53), Programming for Scientists &amp; Engineers (Engin 7); AP credit for Mechanics (Physics 7A) and General Chemistry + Lab (Chem 1A/1AL)</li>
+            <li><b>In Progress (Spring 2027):</b> Radiation Detection (Engin 11), Linear Algebra &amp; Differential Equations (Math 54), Heat, Electricity &amp; Magnetism (Physics 7B), Engineering Ethics (Engin 125)</li>
           </ul>
-        </div>
-        <div class="entry">
-          <div class="row main"><b>Campolindo High School</b><span class="right">Moraga, CA</span></div>
-          <div class="row sub"><span>GPA: 4.0/4.0 unweighted, 4.43/4.0 weighted</span><span>May 2026</span></div>
         </div>
 
         <h2>Experience</h2>
         <div class="entry">
-          <div class="row main"><b>Undergraduate Student Researcher</b><span class="right">Sep. 2026 – Present</span></div>
-          <div class="row sub"><span>Prof. Daniel Siefman, UC Berkeley Nuclear Engineering</span><span>Berkeley, CA</span></div>
+          <div class="row main"><b>UC Berkeley Nuclear Engineering</b><span class="right">Sep. 2026 – Present</span></div>
+          <div class="row sub"><span>Undergraduate Student Researcher, Prof. Daniel Siefman</span><span class="right">Berkeley, CA</span></div>
           <ul>
-            <li>Leading simulation design of a lead (n,2n) neutron multiplicity experiment for the LBNL 88-Inch Cyclotron using Monte Carlo neutron transport (OpenMC), to validate a measurement method for beryllium, a neutron multiplier in fusion tritium-breeding blankets</li>
-            <li>Adapted the group’s Be (n,2n) OpenMC model to lead and ran 40+ neutronics cases at up to 50M particles each, with bootstrap uncertainty quantification and sensitivity tests on Pb’s double-differential cross section</li>
-            <li>Implemented a published deuteron-breakup source model (Morrell et al., 2023) and verified it against literature values; found and fixed a silent 20 MeV source cutoff in OpenMC by switching affected nuclides to FENDL-3.1d</li>
-            <li>Calculating Pb (n,2n) sensitivity coefficients to show the experiment can constrain Pb nuclear data, then optimizing target size, source location, detectors, and measurement time to minimize uncertainty</li>
+            <li>First-author paper on (n,2n) and (n,3n) neutron multiplication in lead, under advisor review before journal submission</li>
+            <li>Found that OpenMC’s handling of non-integer neutron yields removes correlated neutrons above 20 MeV, which made the simulated signal 22% too low; wrote a nuclear-data fix and verified it three ways</li>
+            <li>Leading simulation design of a lead (n,2n) and (n,3n) neutron multiplicity experiment for a D-T source and the LBNL 88-Inch Cyclotron, to validate a measurement method for beryllium, a neutron multiplier in fusion tritium-breeding blankets</li>
+            <li>Adapted the group’s Be (n,2n) OpenMC Monte Carlo model to lead and ran 600+ simulations (70+ configurations) at up to 50M particles each, with bootstrap uncertainty quantification and cross-section sensitivity tests</li>
+            <li>Implemented and verified a published deuteron-breakup source model; fixed a silent 20 MeV source cutoff in OpenMC</li>
+            <li>Showed in simulation that one hour of measurement would constrain the lead (n,2n) to ±2.4% (statistical), and that combining both sources gives the first integral constraint on the lead (n,3n) (±3.4%, statistical)</li>
           </ul>
         </div>
         <div class="entry">
-          <div class="row main"><b>Space Enterprise at Berkeley</b><span class="right">Sep. 2026 – Present</span></div>
-          <div class="row sub"><span>Propulsion Engineer</span><span>Berkeley, CA</span></div>
+          <div class="row main"><b>Space Enterprise at Berkeley</b><span class="right">Dec. 2026 – Present</span></div>
+          <div class="row sub"><span>Manufacturing Lead</span><span class="right">Berkeley, CA</span></div>
           <ul>
-            <li>Operated the pad for a high-pressure liquid bipropellant system on a 6-person specialized team; safely executed pneumatic checkouts, manual aborts, and propellant filling sequences under highly detailed written procedures</li>
-            <li>Preparing a liquid bipropellant engine for cold-flow testing using CO<sub style="font-size:.75em;line-height:0">2</sub> and water as inert stand-ins for nitrous oxide and isopropyl alcohol, assembling feed-system fittings and handling engine teardown between runs</li>
-            <li>Analyzing engine flow conditions to diagnose a CO<sub style="font-size:.75em;line-height:0">2</sub> freezing issue in the feed system, and building out the mobile test cart that mounts the engine for static testing</li>
-            <li>Field tested the engine’s solid-propellant igniter across 20+ tests through to successful ignition, sizing it in openMotor by iterating grain geometry and throat diameter to reach a 2.5 s burn from a 0.9 × 2 in grain while keeping flow choked above the 350 psi engine chamber pressure</li>
-            <li>Serving as team machinist, taking steel igniter cartridge holders from CAD to finished parts on a manual lathe</li>
+            <li>Lead 15 machinists responsible for 100+ parts on Eureka-3, a liquid rocket built to reach space; only freshman subteam lead</li>
+            <li>Create manufacturing drawings from CAD, specifying materials, machining operations, and tight tolerances for O-ring grooves</li>
+            <li>Assign parts to machinists and check finished parts against the drawings</li>
+            <li>Work with UC Berkeley machine shop staff to reserve machines and get materials and tools</li>
+          </ul>
+        </div>
+        <div class="entry second">
+          <div class="row sub"><span>Propulsion Engineer</span><span class="right">Sep. 2026 – Present</span></div>
+          <ul>
+            <li>Designed, machined, and tested the engine’s igniter, which worked as planned in SEB’s first hotfire in ∼1.5 years</li>
+            <li>Extended igniter burn time from 2.5 to 10 seconds over 20+ field tests, sizing the solid grain and throat in openMotor and adding an epoxy coating and inhibitor for an even burn that stays choked above the 350 psi chamber pressure</li>
+            <li>Operate the pad for a high-pressure liquid bipropellant system on a 4-person team, running pneumatic checkouts, propellant fills, and manual aborts under detailed written procedures</li>
+            <li>Set up engine cold-flow tests using CO<sub>2</sub> and water as inert stand-ins for nitrous oxide and isopropyl alcohol, assembling <span style="white-space:nowrap">feed-system</span> fittings and handling engine teardown between runs</li>
+            <li>Analyzed feed-system flow to diagnose a CO<sub>2</sub> freezing issue and helped build the mobile test cart for static testing</li>
           </ul>
         </div>
         <div class="entry">
-          <div class="row main"><b>Robotics Deployment Engineer</b><span class="right">Jul. 2026 – Aug. 2026</span></div>
-          <div class="row sub"><span>Medra</span><span>San Francisco, CA</span></div>
+          <div class="row main"><b>Medra</b><span class="right">Jul. – Aug. 2026, Jun. – Aug. 2025</span></div>
+          <div class="row sub"><span>Robotics Deployment Engineer Intern (2026), Intern (2025)</span><span class="right">San Francisco, CA</span></div>
           <ul>
-            <li>Primary engineer on a 150-step CRISPR automation protocol, taking it from zero passing water runs to multiple fully clean science runs and resolving 8–10 blocking failures daily</li>
+            <li>Primary engineer on a 150-step CRISPR automation protocol; resolved 8–10 blocking failures daily, taking it from zero passing water runs to multiple fully clean science runs with no human intervention</li>
             <li>Ran 50+ iterations of the full CRISPR protocol independently across 14-hour shifts in a BSL-2 lab, pushing the workflow to a state stable enough to hand off to an autonomous AI agent for ongoing analysis and execution</li>
-            <li>Led 2 high school externs building an automated tip-to-well calibration system for Denso robot arms, replacing a manual jogging procedure</li>
+            <li>Led a 2-person extern team building automated tip-to-well calibration for Denso robot arms, replacing manual jogging</li>
             <li>Traced recurring pipette jams to a plate sealer warping wellplates; tested alternate vendors, sourced a higher-tolerance plate, and validated the fix across 3 live science runs</li>
           </ul>
         </div>
         <div class="entry">
           <div class="row main"><b>American Nuclear Society</b><span class="right">Sep. 2026 – Present</span></div>
-          <div class="row sub"><span>Transportation Coordinator, 2027 ANS National Student Conference</span><span>Berkeley, CA</span></div>
+          <div class="row sub"><span>Transportation Coordinator, 2027 ANS National Student Conference</span><span class="right">Berkeley, CA</span></div>
           <ul>
-            <li>Organizing transportation for 1,200+ attendees at the 2027 national ANS student conference at UC Berkeley, including buses, airport-to-campus guides, and tours of LBNL and LLNL</li>
-            <li>Pitching nuclear companies and national labs on sponsorship packages for the conference</li>
+            <li>Organizing transportation for 1,200+ attendees, including buses, airport-to-campus guides, and tours of LBNL and LLNL</li>
+            <li>Pitching nuclear companies and national labs on sponsorship packages, with multiple sponsors so far</li>
           </ul>
         </div>
 
         <h2>Projects</h2>
-        <div class="entry">
-          <div class="row main"><span><b>GPS-Logging Radiation Detector</b> | <i style="font-size:calc(var(--pt) * 9)">Raspberry Pi, Python, GPS, Soldering</i></span><span class="right">2026</span></div>
+        <div class="entry project">
+          <div class="row main small"><span><b>GPS-Logging Radiation Detector</b> | <i>Raspberry Pi, Python, GPS, Soldering</i></span><span class="right">2026</span></div>
           <ul>
-            <li>Built a radiation detector from board-level assembly through Pi-based data acquisition, logging GPS-tagged count rates</li>
-            <li>Validated logged count rates against the Safecast open radiation dataset to verify detector accuracy</li>
-          </ul>
-        </div>
-        <div class="entry">
-          <div class="row main"><span><b>High-Power Rocketry</b> | <i style="font-size:calc(var(--pt) * 9)">OpenRocket, Autodesk Fusion, Arduino, SKiDL</i></span><span class="right">2025 – Present</span></div>
-          <ul>
-            <li>Earned NAR Level 1 high-power certification on a scratch-built airframe, designing and simulating the flight profile in OpenRocket before assembling from laser-cut and tubing stock</li>
-            <li>Designed and fabricated a thrust-vector-control mount for a scratch-built rocket, modeling parts in Autodesk Fusion and laying out control electronics in SKiDL</li>
+            <li>Soldered a Geiger-Müller detector board and integrated it with a Raspberry Pi and GPS to log location-tagged count rates</li>
+            <li>Compared logged count rates against open-source background radiation data to check detector accuracy</li>
           </ul>
         </div>
 
         <h2>Skills</h2>
         <div class="skills">
-          <p><b>Programming &amp; CAD</b>: Python (NumPy, Matplotlib), MATLAB, Jupyter, Linux, Git, Autodesk Fusion, openMotor</p>
+          <p><b>Programming &amp; CAD</b>: Python (NumPy, Matplotlib), MATLAB, Git, Autodesk Fusion</p>
           <p><b>Nuclear &amp; Simulation</b>: Monte Carlo neutron transport (OpenMC), nuclear data (FENDL), radiation detection, OpenRocket</p>
-          <p><b>Lab &amp; Shop</b>: BSL-2 lab protocol, robotic liquid handling, endpoint calibration, manual lathe, drill press</p>
+          <p><b>Lab &amp; Manufacturing</b>: manufacturing drawings, manual lathe, drill press, robotic liquid handling, endpoint calibration</p>
           <p><b>Languages</b>: English (native), European Portuguese (limited working professional)</p>
-          <p><b>Certifications</b>: L1 High Power Rocketry, Level 2 Lab Safety (BSL-2), UC Berkeley Machine Shop</p>
+          <p><b>Certifications</b>: NAR Level 1 High-Power Rocketry, BSL-2 Lab Safety, UC Berkeley Machine Shop</p>
         </div>
       </article>
       <div class="glare" id="glare"></div>
