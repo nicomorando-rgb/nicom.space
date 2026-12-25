@@ -2128,7 +2128,7 @@
     d.frame.addEventListener('load', () => {
       d.ready = true;
       const doc = d.frame.contentDocument;
-      doc.addEventListener('click', e => { if (!e.target.closest('#sheet, .zoom-btn')) closeViewer(); });
+      doc.addEventListener('click', e => { if (!e.composedPath().some(n => n.matches && n.matches('#sheet, .zoom-btn'))) closeViewer(); });
       d.frame.contentWindow.addEventListener('doczoom', e => showZoom(e.detail));   // its own zoom button
       doc.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
       d.frame.contentWindow.addEventListener('focus', checkPaused);   // back on the page, inside the viewer

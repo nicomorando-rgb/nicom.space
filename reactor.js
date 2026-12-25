@@ -437,9 +437,9 @@
     if (p.frame.getAttribute('src')) return;
     p.frame.addEventListener('load', () => {
       const w = p.frame.contentWindow, d = p.frame.contentDocument;
-      d.addEventListener('click', e => { if (!e.target.closest('#sheet, .zoom-btn')) closePage(); });
+      d.documentElement.classList.add('waiting'); d.addEventListener('click', e => { if (!e.composedPath().some(n => n.matches && n.matches('#sheet, .zoom-btn'))) closePage(); });      // a click beside the page
       d.addEventListener('keydown', e => { if (e.key === 'Escape') closePage(true); });
-      w.addEventListener('doczoom', e => viewer.classList.toggle('zoomed', e.detail));
+      w.addEventListener('doczoom', e => { viewer.classList.toggle('zoomed', e.detail); if (!e.detail && stale) refit(); });
       const go = () => { p.ready = true; p.wait.splice(0).forEach(f => f()); };
       Promise.race([d.fonts.ready, new Promise(r => setTimeout(r, 900))]).then(go);
     }, { once: true });
@@ -447,19 +447,29 @@
   }
   const whenReady = (p, f) => { load(p); p.ready ? f() : p.wait.push(f); };
   function paperBox(p) { const b = p.frame.contentDocument.querySelector('.paper').getBoundingClientRect(); return { left: b.left, top: b.top, width: b.width, height: b.height }; }
-  let open = null;
+  let open = null, stale = false;
+  function refit() {                                           // the window changed while something is held up: hold it in its new place, and draw again
+    if (!show || reduce) return; stale = viewer.classList.contains('zoomed'); if (show.box && !stale) show.box = show.it.page ? paperBox(show.it.page) : card.box; if (show.up) show.up = -.9; wake();
+  }
   function showPage(p) {
-    open = p; viewer.setAttribute('aria-label', p.name); pdf.hidden = p.k !== 'resume';
+    open = p; viewer.setAttribute('aria-label', p.name); pdf.hidden = p.k !== 'resume'; if (p.frame) p.frame.contentDocument.documentElement.classList.remove('waiting');
     root.classList.add('away'); viewer.classList.add('open'); viewer.inert = false; closeBtn.focus({ preventScroll: true });
   }
   function closePage(keys) {                                   // keys: closed from the keyboard, so put the focus back where it was
     if (!open) return;
-    const p = open, w = p.frame.contentWindow; if (w.docZoom) w.docZoom(false, true); open = null;
+    const p = open; if (p.frame) { const w = p.frame.contentWindow; if (w.docZoom) w.docZoom(false, true); w.document.documentElement.classList.add('waiting'); } open = null; card.classList.remove('ask');
     viewer.classList.remove('open', 'zoomed'); viewer.inert = true; root.classList.remove('away');
     if (keys) links[p.k].focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur();
-    if (reduce) { unroll(p.frame, null, 0); show = null; still(); } else if (show) { show.dir = -1; wake(); }
+    if (reduce) { if (p.frame) unroll(p.frame, null, 0); show = null; still(); } else if (show) { show.dir = -1; wake(); }
   }
   closeBtn.addEventListener('click', e => closePage(!e.detail));
+  // LinkedIn always goes in a tab of its own, never over this one. A browser may refuse to open one that long after the click: then the card stays up, as a link to press.
+  const LINKED = { k: 'linkedin', name: 'LinkedIn', frame: null };
+  let eager = navigator.vendor === 'Apple Computer, Inc.';      // Safari always refuses, so there it opens straight from the click
+  function visit(it) { const w = window.open(it.el.href, '_blank'); if (w) w.opener = null; else eager = true; return !!w; }
+  function ask() { card.classList.add('ask'); showPage(LINKED); card.focus({ preventScroll: true }); }
+  viewer.addEventListener('click', e => { if (open === LINKED && !e.target.closest('.close')) setTimeout(closePage, 60); });
+  for (const t of ['blur', 'visibilitychange']) (t === 'blur' ? window : document).addEventListener(t, () => { if (open === LINKED) closePage(); });      // it did open after all
   addEventListener('keydown', e => { if (e.key === 'Escape') closePage(true); });
   const links = {}; document.querySelectorAll('#rods a').forEach(a => { links[a.dataset.k] = a; });
   function unroll(el, b, t) {                                  // let the page down out of the element: t from 0 to 1
@@ -481,7 +491,7 @@
       const first = !shape; shape = key; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); let a = W, b = H, c = 0, d = 0; for (let i = 0; i < 64; i++) { const p = project([Math.cos(i / 32 * Math.PI) * (POOL + .02), 0, Math.sin(i / 32 * Math.PI) * (POOL + .02)]); a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); }
       a = Math.max(0, Math.floor(a * dpr) - 2); c = Math.min(canvas.width, Math.ceil(c * dpr) + 2); b = Math.max(0, Math.floor(b * dpr) - 2); d = Math.min(canvas.height, Math.ceil(d * dpr) + 2); box = { x: a, y: canvas.height - d, w: c - a, h: d - b };
       const q = Math.min(1, [1.6, 1.1, .8, .6][coarse] / dpr), w = Math.round(box.w * q), h = Math.round(box.h * q); target('bed', w, h, [1, 2], 3); target('live', w, h, [4]);
-      clearTimeout(later); if (first) bake(56); else { bake(12); later = setTimeout(() => { bake(56); if (reduce) still(); }, 180); }      // rough while the window is being dragged, then properly
+      clearTimeout(later); if (first) bake(56); else { bake(12); later = setTimeout(() => { bake(56); if (reduce) still(); else refit(); }, 180); }      // rough while the window is being dragged, then properly
     }
     const ly = project([0, 0, wide ? -1.34 : -1.30])[1]; for (const it of ITEMS) { const k = project([it.x, KNOB, 0]); it.sx = k[0]; it.sy = k[1]; it.lx = cx + (it.x / (3 * PITCH)) * Math.max(s * (wide ? .86 : 1.02), 92); it.ly = ly; it.el.style.left = it.lx + 'px'; it.el.style.top = ly + 'px'; const a = Math.atan2(k[1] - ly, k[0] - it.lx), r = Math.max(9, s * .085); it.line = [it.lx, ly + 20, k[0] - Math.cos(a) * r, k[1] - Math.sin(a) * r]; }
     const w = Math.min(s * 1.7, W * .62); card.box = { left: cx - w / 2, top: H * .5 - w * .42, width: w, height: w }; if (!wide) card.box.left = (W - w) / 2; Object.assign(card.style, { left: card.box.left + 'px', top: card.box.top + 'px', width: w + 'px', height: w + 'px' });
@@ -544,10 +554,10 @@
 
   // ---------- held up to you ----------
   function present(it) {
+    if (it.went) { it.went = false; mouse.down = false; stow(it); return; }      // already open in its own tab: just put it back
     show = { it, k: 0, dir: 0, t: 0 }; script = null; mouse.down = false; if (!it.page) { show.box = card.box; show.dir = 1; return; }
     whenReady(it.page, () => { if (!show || show.it !== it) return; show.box = paperBox(it.page); show.dir = 1; });
   }
-  function visit(it) { const w = window.open(it.el.href, '_blank'); if (w) w.opener = null; else location.href = it.el.href; }
   function stow(it) {                                          // back over its place in the core and down it goes
     show = null;
     run([{ to: () => V(it.x, KNOB + REACH + .10, 0), d: .42, jaw: 0 }, { d: .8, jaw: 0, until: () => swing(it) < .035 && len(it.w) < .25 && Math.abs(hand.p[0] - it.x) < .02, end: () => { it.th = Math.atan2(-it.d[0], -it.d[1]); it.vth = 0; it.out = hand.p[1] - KNOB; it.v = hand.v[1]; it.grip = 1; it.free = false; it.stow = true; hand.off = sub(hand.p, knobOf(it)); } },
@@ -844,7 +854,7 @@
     if (show) {
       const s = show; s.t += dt; s.k = clamp(s.k + s.dir * dt / (s.dir > 0 ? .80 : .65), 0, 1); const el = s.it.page ? s.it.page.frame : card;
       if (s.box) unroll(el, s.box, s.k >= 1 ? 1 : smooth((s.k - .50) / .50));
-      if (s.dir > 0 && s.k >= 1) { if (s.it.page) { if (!open) showPage(s.it.page); s.up = (s.up || 0) + dt; } else if (!s.done) { s.done = true; s.t = 0; } else if (s.t > .25) { visit(s.it); s.dir = -1; } }
+      if (s.dir > 0 && s.k >= 1) { if (s.it.page) { if (!open) showPage(s.it.page); s.up = (s.up || 0) + dt; } else if (!s.done) { s.done = true; s.t = 0; } else if (s.t > .25 && s.dir > 0 && open !== LINKED) { if (visit(s.it)) s.dir = -1; else ask(); } }
       if (s.dir < 0 && s.k <= 0) stow(s.it); else if (s.it.page && !s.dir && s.t > 6) { s.t = -1e9; location.href = s.it.el.href; }   // the page never loaded: go to it instead
     }
     const away = show && show.k > .05;
@@ -968,13 +978,21 @@
     const d = Math.hypot(q[0] - was[0], q[2] - was[2]), n = Math.min(12, Math.ceil(d / .09)); for (let i = 1; i <= n; i++) { const p = mix(was, q, i / n); push(p[0], p[2], .065, -(mouse.down ? .044 : .024) * Math.min(d / n, .09) / .09); }
   }
   let from = null, moved = false;
+  function sweep(x0, y0, x1, y1) {                             // press anywhere and drag: the first thing you come across, you take along
+    if (!from || from.it || from.toy || from.link || held || demon.part || demon.want || script || show) return;
+    const n = Math.max(1, Math.min(60, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7))); for (let i = 1; i <= n; i++) {
+      const x = lerp(x0, x1, i / n), y = lerp(y0, y1, i / n), it = near(x, y), toy = overDemon(x, y);
+      if (it && gap(it, x, y) < Math.max(mouse.touch ? 30 : 24, F * .019)) { Object.assign(from, { it, x, y, core: false, water: false }); moved = true; take(it); if (it.page) load(it.page); mouse.ox = it.sx - x; mouse.oy = it.sy - y; return; }
+      if (toy) { Object.assign(from, { toy, x, y, h: .15, core: false, water: false, swept: true }); demon.want = toy; return; }
+    }
+  }
   addEventListener('pointerdown', e => {
     if (!e.isPrimary || !plain(e) || open || show || reduce || e.target.closest('header a')) return;
-    const link = e.target.closest('#rods a'); mouse.down = true; move(e); if (script) return; moved = false; const fixed = !link && onControl(mouse.x, mouse.y); from = { x: e.clientX, y: e.clientY, t: T, it: !fixed && near(mouse.x, mouse.y) || link && ITEMS.find(i => i.el === link), link }; mouse.ox = mouse.oy = 0;
+    const link = e.target.closest('#rods a'); mouse.down = true; move(e); moved = false; if (script) { from = e.target.closest('button') ? null : { x: e.clientX, y: e.clientY, t: T, link }; return; } const fixed = !link && onControl(mouse.x, mouse.y); from = { x: e.clientX, y: e.clientY, t: T, it: !fixed && near(mouse.x, mouse.y) || link && ITEMS.find(i => i.el === link), link }; mouse.ox = mouse.oy = 0;
     if (e.target.closest('button')) { from = null; return; } if (from.it) { if (!link && !held && !show) { take(from.it); if (from.it.page) load(from.it.page); mouse.ox = from.it.sx - from.x; mouse.oy = from.it.sy - from.y; } return; } if (fixed) return; const toy = overDemon(e.clientX, e.clientY); if (toy) { from.toy = toy; from.h = .15; demon.want = toy; } else if (onCore(e.clientX, e.clientY) && !stop.down) from.core = true; else { const q = onto(e.clientX, e.clientY); if (onPool(q)) { from.water = true; if (mouse.touch) splash(q[0], q[2], .15); } }
   });
   addEventListener('pointermove', e => {
-    if (!e.isPrimary || open) return; move(e);
+    if (!e.isPrimary || open) return; const x0 = mouse.x, y0 = mouse.y; move(e); if (mouse.down) sweep(x0, y0, mouse.x, mouse.y); if (from && from.core && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 18) from.core = false;      // a drag isn't a hold
     if (from && from.it && !show && !script && !moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 5) {   // a drag
       moved = true; if (held) return; const it = from.it; take(it); if (it.page) load(it.page); mouse.ox = it.sx - from.x; mouse.oy = it.sy - from.y;
     }
@@ -982,13 +1000,14 @@
   function up(e) {
     if (!e.isPrimary) return; const f = from; from = null; mouse.down = false; if (mouse.touch) mouse.in = false; if (show) return;      // it's already up there, or on its way back
     if (f && f.toy && !script) {                               // let go of the demon core
-      const tap = Math.hypot(e.clientX - f.x, e.clientY - f.y) < 7; mouse.ox = mouse.oy = 0; if (demon.want || tap && !driver.out) { if (e.type === 'pointerup') stunt(); else demon.want = demon.part = null; return; }
+      const tap = Math.hypot(e.clientX - f.x, e.clientY - f.y) < 7; mouse.ox = mouse.oy = 0; if (demon.want || tap && !driver.out) { if (e.type === 'pointerup' && !f.swept) stunt(); else demon.want = demon.part = null; return; }
       if (demon.part === 'driver') { run(putBack(), { chore: true }); return; }
       if (demon.part) { demon.part = null; const v = hand.v, k = Math.min(1, 5 / (len(v) || 1)); demon.v = V(v[0] * k, v[1] * k + .3, v[2] * k); demon.w = V(v[2] * .8, 0, -v[0] * .8); return; }
     }
     if (f && f.core && charge > .01) push(0, 0, .4, .004 + .012 * charge);
     if (held && !script) {                                     // only a rod that has been pulled right out opens. Anything less and it sinks back into its slot
       const it = held, yank = moved && reach(mouse.x + mouse.ox, mouse.y + mouse.oy)[1] - KNOB > REACH, x = clamp(aim.p[0], -1.6, 1.6); mouse.ox = mouse.oy = 0;
+      if (eager && !it.page && (it.free || yank) && e.type === 'pointerup') it.went = visit(it);
       if (it.free) present(it); else if (yank && !it.grip) fetch(it); else if (yank) run([{ to: () => V(x * .4 + it.x * .6, KNOB + REACH + .7, 0), d: .5, jaw: 0, until: () => it.free }, { to: () => V(x, clear, 0), d: .30, jaw: 0, end: () => present(it) }]);   // pulled all the way, but faster than the rod could follow: it finishes the move
       else drop();
     }
@@ -998,14 +1017,17 @@
   document.addEventListener('pointerleave', () => { mouse.in = false; });
   for (const it of ITEMS) {
     it.el.addEventListener('dragstart', e => e.preventDefault());
-    it.el.addEventListener('click', e => { if (!plain(e)) return; if (!reduce || it.page) e.preventDefault(); if (moved || open) return; if (reduce) { if (it.page) whenReady(it.page, () => { unroll(it.page.frame, null, 1); showPage(it.page); }); return; } fetch(it); });
+    it.el.addEventListener('click', e => {
+      if (!plain(e)) return; if (!moved && !open && !it.page && (reduce || eager)) return;      // the browser opens it, in a new tab
+      e.preventDefault(); if (moved || open) return; if (reduce) { whenReady(it.page, () => { unroll(it.page.frame, null, 1); showPage(it.page); }); return; } fetch(it);
+    });
     if (it.page) for (const t of ['pointerenter', 'focus']) it.el.addEventListener(t, () => load(it.page));
   }
 
   // ---------- start: the core comes up, then the lights, and the robot wakes ----------
   root.classList.add('gl'); root.classList.toggle('still', reduce); if (!reduce) flag(root, 'dark', true);
   resize(); { const h = park(); aim.p = h.slice(); hand.p = h.slice(); demon.p = add(berth(), Y, RAD - DEEP); }
-  addEventListener('resize', () => { resize(); if (reduce) still(); else if (!open) wake(); });
+  addEventListener('resize', () => { resize(); if (reduce) still(); else { refit(); wake(); } });
   document.fonts.ready.then(() => { resize(); if (reduce) still(); });
   if (reduce) still(); else { last = performance.now(); raf = requestAnimationFrame(loop); }
   setTimeout(() => { for (const k in PAGES) load(PAGES[k]); }, 1500);

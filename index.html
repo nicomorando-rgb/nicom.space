@@ -64,6 +64,10 @@
   .card { position: absolute; background: #1560b8; border-radius: 0 0 12px 12px; visibility: hidden; display: grid; place-items: center; }
   .card.on { visibility: visible; }
   .card svg { width: 54%; height: 54%; fill: #fffaeb; }
+  .card { text-decoration: none; } .card span { display: none; }
+  .card.ask { grid-template-rows: 1fr auto; } .card.ask svg { width: 46%; height: 74%; align-self: end; }      /* the browser wouldn't open a new tab by itself: press here */
+  .card.ask span { display: block; margin: 6% 0 11%; padding: 12px 20px; border-radius: 99px; background: #fffaeb; color: #0d4a91; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .card.ask:hover span, .card.ask:focus-visible span { background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
   .curl { position: absolute; opacity: 0; border-radius: 99px; background: linear-gradient(#fff, #f2efe8 45%, #b9b4a8); }
   .curl.blue { background: linear-gradient(#3f86d6, #1b62b5 45%, #0b3a72); }
   #viewer .bar { position: absolute; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 9px 12px 0 24px; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
@@ -96,7 +100,7 @@
 <div id="viewer" role="dialog" aria-modal="true" aria-label="Resume" inert>
   <iframe title="Resume" data-doc="resume"></iframe>
   <iframe title="Projects" data-doc="projects"></iframe>
-  <div class="card" aria-hidden="true"><svg viewBox="-28 60 62 65"><path d="M-26 82h13v41h-13z"/><circle cx="-19.5" cy="70" r="7.6"/><path d="M-6 82H6.4v6C9.500 83 14 81 19 81c9 0 12.500 6 12.500 16v26H18.600v-23c0-5.500-1.600-8-5.600-8s-6 3-6 8v23H-6z"/></svg></div>
+  <a class="card" href="https://www.linkedin.com/in/nicomorando" target="_blank" rel="noopener" draggable="false" aria-label="Open LinkedIn in a new tab"><svg viewBox="-28 60 62 65" aria-hidden="true"><path d="M-26 82h13v41h-13z"/><circle cx="-19.5" cy="70" r="7.6"/><path d="M-6 82H6.4v6C9.500 83 14 81 19 81c9 0 12.500 6 12.500 16v26H18.600v-23c0-5.500-1.600-8-5.600-8s-6 3-6 8v23H-6z"/></svg><span>Open LinkedIn ↗</span></a>
   <i class="curl"></i>
   <div class="bar">
     <a class="pdf" href="resume.pdf" download="Nico_Morando_Resume.pdf">Download PDF</a>
